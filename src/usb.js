@@ -123,4 +123,6 @@ class Inspector extends EventEmitter{
     this.rpc('_rpc_forwardSocketData:',{WIRApplicationIdentifierKey:this.app,WIRPageIdentifierKey:this.page,WIRSenderKey:this.sender,WIRSocketDataKey:Buffer.from(JSON.stringify({id,method,params:params||{}}))});return p}
   async eval(js){const r=await this.send('Runtime.evaluate',{expression:js,returnByValue:true});if(r.wasThrown)throw new Error('iPad JS: '+JSON.stringify(r.result));return r.result.value}
 }
-module.exports={openInspector,battery,listDevices,findIpad,bplist,unbplist};
+// model and iOS version, no pairing needed
+async function about(dev){const s=await port(dev.id,62078);try{const v=async k=>get(await ld(s,{Request:'GetValue',Key:k}),'Value');return {model:await v('ProductType'),version:await v('ProductVersion')}}finally{s.destroy()}}
+module.exports={about,openInspector,battery,listDevices,findIpad,bplist,unbplist};

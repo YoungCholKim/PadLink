@@ -3,6 +3,9 @@
 오래된 아이패드(3세대, iOS 9.3.5)를 **USB나 같은 Wi-Fi로** Windows의 터치 확장 모니터, 런치패드, 터치패드, PC 상태판, 발표 리모컨으로 쓰는 프로그램입니다.
 인터넷, 계정, 아이패드 앱 설치가 필요 없습니다. USB로 쓸 때는 와이파이도 필요 없습니다.
 
+> **처음 설치하시나요?** [INSTALL.md](INSTALL.md)를 보세요. `setup.cmd`를 실행하면 필요한 것을 차례로 설치합니다.
+> 안 될 때는 `check.cmd`가 원인을 알려 줍니다.
+
 ## 1. 매일 쓰는 방법
 
 1. PC에 로그인합니다. PadLink가 백그라운드에서 자동으로 시작됩니다.
@@ -160,23 +163,16 @@ Windows에서는 앱이 스스로 위치를 정하고, 대부분 마지막으로
 > **다시 설치하기 전에 이 `PadLink` 폴더를 USB 메모리나 클라우드에 복사해 두세요.** C 드라이브를 지우면 이 폴더도 사라집니다.
 
 1. `PadLink` 폴더를 PC에 복사합니다. 위치는 어디든 됩니다.
-2. 터미널에서 두 프로그램을 설치합니다. 이 단계만 인터넷이 필요합니다.
-   ```powershell
-   winget install OpenJS.NodeJS.LTS
-   ```
-   ```powershell
-   winget install Apple.iTunes
-   ```
+2. `setup.cmd`를 더블클릭하고 묻는 말에 답합니다. Node.js, iTunes, 빌드, 드라이버, 자동 실행이 차례로 설정됩니다. 인터넷이 필요합니다.
 3. 아이패드를 USB로 연결하고 **신뢰**를 누릅니다.
-4. `setup.cmd`를 더블클릭합니다. 관리자 확인 창에서 **예**를 누릅니다. 빌드, 드라이버, 자동 실행이 한 번에 설정됩니다.
-5. 아이패드에서 Safari를 엽니다.
+4. 아이패드에서 Safari를 엽니다.
 
 폴더를 다른 곳으로 옮겼을 때도 `setup.cmd`를 다시 실행하면 자동 실행 경로가 고쳐집니다.
 아이패드를 초기화했다면 "웹 속성"을 다시 켜고 "신뢰"를 다시 누르세요. **iOS는 업데이트하거나 바꾸지 마세요.** 이 프로그램은 iOS 9.3.5에서만 시험했습니다.
 
 ## 6. 문제 해결
 
-먼저 `logs\padlink.log`의 마지막 줄을 보세요. 원인이 한글로 적혀 있습니다.
+먼저 `check.cmd`를 실행하세요. 빠진 것과 고치는 방법이 나옵니다. 그다음 `logs\padlink.log`의 마지막 줄을 보세요. 원인이 한글로 적혀 있습니다.
 
 | 증상 | 해결 |
 |---|---|
@@ -200,16 +196,14 @@ Windows에서는 앱이 스스로 위치를 정하고, 대부분 마지막으로
 
 ## 8. 완전히 제거하기
 
-1. `stop-padlink.cmd` 실행
-2. `scripts\uninstall-autostart.ps1` 실행 (자동 실행 해제)
-3. `scripts\uninstall-driver.ps1`을 **관리자 권한** PowerShell에서 실행 (가상 모니터 제거)
-4. `PadLink` 폴더와 `C:\VirtualDisplayDriver` 폴더 삭제
+1. `uninstall.cmd`를 실행합니다. 자동 실행, 가상 모니터, 방화벽 규칙을 지웁니다.
+2. `PadLink` 폴더와 `C:\VirtualDisplayDriver` 폴더를 삭제합니다.
 
 ## 9. 소스 구조 (개발용)
 
 ```
 PadLink
-├─ setup.cmd / build.cmd / start-padlink.cmd / stop-padlink.cmd / edit-launchpad.cmd
+├─ setup.cmd / check.cmd / uninstall.cmd / build.cmd / start-padlink.cmd / stop-padlink.cmd / edit-launchpad.cmd
 ├─ config\launchpad.json          내 런치패드 버튼 (launchpad.default.json 은 기본값)
 │  images\                       버튼에 넣은 그림, settings.json 은 동작 설정
 ├─ themes\                        테마 (파일 하나가 테마 하나, my- 로 시작하는 것은 직접 만든 테마)
@@ -234,4 +228,4 @@ PadLink
 
 동작 원리: Safari 웹 인스펙터의 USB 채널로 페이지를 넣고, JPEG 조각을 보내고, 터치를 돌려받습니다. 컴파일러는 Windows에 들어 있는 것을 쓰므로 따로 설치하지 않습니다. 자세한 기록은 `node src/main.js stats`로 봅니다(PadLink를 끈 뒤 실행).
 
-드라이버 출처: <https://github.com/VirtualDrivers/Virtual-Display-Driver> (MIT 라이선스)
+드라이버 출처: <https://github.com/VirtualDrivers/Virtual-Display-Driver> (MIT 라이선스, `driver\LICENSE.txt`)

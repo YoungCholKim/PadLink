@@ -2,6 +2,8 @@
 $ErrorActionPreference='Stop'; $here=Split-Path $PSScriptRoot; $log=Join-Path $here 'logs\driver-install.log'; New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 try {
   New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
+  # someone who already used this driver keeps a copy of their own settings
+  $old='C:\VirtualDisplayDriver\vdd_settings.xml'; if ((Test-Path $old) -and -not (Test-Path "$old.before-padlink") -and (Get-FileHash $old).Hash -ne (Get-FileHash "$here\driver\vdd_settings.xml").Hash) { Copy-Item $old "$old.before-padlink" }
   Copy-Item "$here\driver\vdd_settings.xml" C:\VirtualDisplayDriver\vdd_settings.xml -Force
   if (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.HardwareID -contains 'Root\MttVDD' }) { 'already installed' | Out-File $log -Encoding utf8; exit 0 }
   Add-Type @'
