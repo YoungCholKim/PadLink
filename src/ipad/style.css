@@ -1,0 +1,34 @@
+/* Shared by every theme. $name = colour from the theme, $name/20 = 20 % of it (see src/themes.js). Safari 9: no grid, no variables. */
+*{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box}
+input{-webkit-user-select:text;-webkit-appearance:none;border-radius:0}
+html{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;background:$bg}
+body{margin:0;color:$ink;font-family:$font;overflow:hidden;position:fixed;left:0;top:0;right:0;bottom:0;background:$bg}
+#bg{position:absolute;left:0;top:0;right:0;bottom:0;background:$page}
+.v{position:absolute;left:0;top:0;right:0;bottom:0;display:none}
+.full .v{top:20px}.full.lt{background:#000}.full.lt #bg{top:20px}
+.s{overflow-y:scroll;-webkit-overflow-scrolling:touch}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.on{opacity:.5}
+#clock i{font-style:normal}
+#st1,.rg svg,#ip>svg{display:none}
+.p.ed{display:none}.editing .p.ed{display:inline-block}.editing .p.ne{display:none}
+.b .full{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
+.b .sh{position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.72))}
+.mu{display:flex;align-items:center;padding:0 10px 0 16px;color:$ink}.mu .a{width:66px;height:66px;border-radius:9px;background:$button center/cover;padding:21px;color:$dim;margin-right:15px;flex:none}.mu .t{flex:1;overflow:hidden}.mu .t b,.mu .t span{display:block;font-weight:400;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mu .t span{font-size:13px;color:$dim;margin-top:4px}.mu .k{width:50px;height:60px;padding:17px 12px;flex:none}.mu .k svg{width:26px;height:26px}
+/* main screen extras; each look places them */
+#hm{display:none}.hw #hm{display:block}#h1,#h2,#h3{position:absolute;text-align:left;white-space:nowrap}
+#h1 svg,#h2 svg{float:left;width:40px;height:40px;stroke-width:1.3;margin:5px 12px 0 0}#h1 b,#h2 b{float:left;font-size:42px;line-height:50px;font-weight:200;margin-right:13px;letter-spacing:-1px}#h1 span,#h2 span{display:block;overflow:hidden;font-size:14.500px;line-height:21px;padding-top:4px;color:$soft}
+#h3{overflow:hidden}.th3{height:34px;line-height:34px;font-size:15px;color:$soft}.th3 b{font-weight:400;color:$accent;margin-left:3px}.th3 svg{float:right;width:22px;height:22px;margin:6px 0}
+.tr{height:34px;line-height:34px;font-size:18px;overflow:hidden;color:$ink}.tr svg{float:left;width:21px;height:21px;margin:6px 11px 0 0;color:$dim}.tr em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-weight:300}.tr.dn em{color:$faint;text-decoration:line-through}
+#tl2{margin-top:14px;max-height:250px;overflow-y:scroll;-webkit-overflow-scrolling:touch}#tl2 .tr{flex:1;height:44px;line-height:44px}#tl2 .tr svg{margin-top:11px}.tx{width:44px;height:44px;padding:12px;color:$dim}
+#m1 s,#m1 u,#hm s,#hm u{text-decoration:none}#fu{display:inline-block;text-decoration:underline}.fs{font-size:18px;font-weight:300;line-height:1.5;white-space:normal}.fs b{font-size:23px;font-weight:400;display:block;margin-bottom:12px}.fs p{margin:0 0 12px}.fs i{font-style:normal;color:$accent;margin-right:14px}.fs u{text-decoration:none;color:$accent}.fs svg{display:inline-block;width:24px;height:24px;vertical-align:-4px;color:$accent}
+#hs2 .tr{height:42px;line-height:42px}#hs2 s{text-decoration:none;color:$dim;font-size:14px}#hs2 .l{line-height:1.5}
+#mon{background:#000}
+#mb{position:absolute;right:0;top:50%;margin-top:-34px;width:24px;height:68px;border-radius:12px 0 0 12px;background:rgba(0,0,0,.5);display:none}#mb:before{content:"";position:absolute;left:10px;top:18px;width:3px;height:32px;border-radius:2px;background:#f4f3f0}
+/* theme button and picker */
+#tbn{position:absolute;margin:0;z-index:2}#tbn i{display:none;font-style:normal}
+#thm{background:$bg;z-index:5}.full #thm{top:20px}
+#tg{padding:4px 18px 40px}.th{float:left;width:33.333%;padding:12px;font-size:16px;color:$soft}.th.y{color:$ink}
+.tv{height:170px;border-radius:16px;overflow:hidden;position:relative;margin-bottom:11px;border:1px solid $ink/16}.th.y .tv{box-shadow:0 0 0 3px $bg,0 0 0 6px $accent;border-color:transparent}
+.tv b{position:absolute;font-weight:200;line-height:1;white-space:nowrap}.tv u{position:absolute;text-decoration:none}
+@media (orientation:portrait){.th{width:50%}}

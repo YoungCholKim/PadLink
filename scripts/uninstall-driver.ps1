@@ -1,0 +1,3 @@
+# Removes the virtual monitor device and its driver package. Needs administrator rights.
+Get-PnpDevice | Where-Object { $_.HardwareID -contains 'Root\MttVDD' } | ForEach-Object { pnputil /remove-device $_.InstanceId }
+Get-WindowsDriver -Online | Where-Object { $_.OriginalFileName -like '*\mttvdd.inf' } | ForEach-Object { pnputil /delete-driver $_.Driver /uninstall }

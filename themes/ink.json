@@ -1,0 +1,16 @@
+{
+  "name": "먹",
+  "order": 5,
+  "from": "paper",
+  "colors": {
+    "bg": "#000000",
+    "tile": "#1b1b1d",
+    "ink": "#f4f3f0",
+    "accent": "#ff6a3d",
+    "soft": "#bdbbb6",
+    "dim": "#908f8b",
+    "faint": "#7a7975",
+    "button": "#2b2b2e"
+  },
+  "palette": ["#1b1b1d", "#3d3d41", "#f4f3f0", "#ff6a3d", "#e3b657", "#5f8c72", "#5b7ea6", "#9a6478"]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "노을",
+  "order": 2,
+  "from": "aurora",
+  "colors": {
+    "bg": "#1a0f1f",
+    "tile": "#5a3b55",
+    "ink": "#fff6ee",
+    "accent": "#e8623c",
+    "onaccent": "#2a0d04",
+    "sheet": "#33203a",
+    "level": "#ffb27a",
+    "levelmid": "#ffcf5c",
+    "levelhigh": "#ff6b6b",
+    "good": "#ffd38a",
+    "warn": "#ffcf5c",
+    "bad": "#ff6b6b",
+    "glowa": "#e2553b",
+    "glowb": "#b4367e",
+    "glowc": "#f0a03c"
+  },
+  "palette": ["#d9573a", "#a83f86", "#c93a5f", "#b8402f", "#d98a1f", "#8c7a2c", "#6d5aa8", "#5a3b55"],
+  "cards": ["#d9573a", "#a83f86", "#c98a1f", "#6d5aa8", "#c93a5f", "#5a3b55"]
+}
