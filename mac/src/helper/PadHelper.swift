@@ -35,14 +35,18 @@ func attach(_ w: Int, _ h: Int) -> Bool {
     if CGBeginDisplayConfiguration(&c) == .success { CGConfigureDisplayMirrorOfDisplay(c, display, kCGNullDirectDisplay); CGCompleteDisplayConfiguration(c, .forSession) }
   }
   // macOS may start with the mode it remembers from another iPad position, or with one that makes everything tiny.
-  // The change takes a moment, and asking again too early cancels it: ask once a second until the mode has stayed.
-  var good = 0, ask = 0.0; let until = secs() + 6
+  // The change takes a moment, and asking again too early cancels it. Saved for good: the next start then has the right mode at once.
+  var good = 0, ask = 0.0; let until = secs() + 10
   while good < 6 && secs() < until {
     let cur = CGDisplayCopyDisplayMode(display)
     if cur?.width == w / 2 && cur?.pixelWidth == w { good += 1 } else {
       good = 0
       let all = CGDisplayCopyAllDisplayModes(display, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as? [CGDisplayMode] ?? []
-      if secs() >= ask, let m = all.first(where: { $0.width == w / 2 && $0.height == h / 2 && $0.pixelWidth == w }) { CGDisplaySetDisplayMode(display, m, nil); ask = secs() + 1 }
+      if secs() >= ask, let m = all.first(where: { $0.width == w / 2 && $0.height == h / 2 && $0.pixelWidth == w }) {
+        var c: CGDisplayConfigRef?
+        if CGBeginDisplayConfiguration(&c) == .success { CGConfigureDisplayWithDisplayMode(c, display, m, nil); CGCompleteDisplayConfiguration(c, .permanently) }
+        ask = secs() + 2.5
+      }
     }
     RunLoop.main.run(until: Date() + 0.05)
   }
@@ -322,8 +326,9 @@ let touch = Touch()
   let args = Array(CommandLine.arguments.dropFirst())
   guard args.count >= 2, let w = Int(args[0]), let h = Int(args[1]), (200...8000).contains(w), (200...8000).contains(h) else { print("PadHelper <width> <height> [nofollow] [light]"); exit(1) }
   guard CGPreflightScreenCaptureAccess() else { log("screen recording is not allowed"); exit(3) }
-  NSApplication.shared.setActivationPolicy(.prohibited)
+  // before NSApplication: once that exists, the modes of a new display stay invisible until the app runs
   guard attach(w & ~1, h & ~1) else { log("no virtual display"); exit(2) }
+  NSApplication.shared.setActivationPolicy(.prohibited)
   let busy = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "iPad monitor")
   if !AXIsProcessTrusted() { log("touch is off: accessibility is not allowed") }
   let capture = Capture(w & ~1, h & ~1, light: args.contains("light")); capture.start()
