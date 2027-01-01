@@ -1,0 +1,25 @@
+{
+  "name": "오로라",
+  "order": 1,
+  "look": "aurora",
+  "colors": {
+    "bg": "#0a0f1c",
+    "tile": "#3a4866",
+    "ink": "#ffffff",
+    "accent": "#2f6fde",
+    "onaccent": "#ffffff",
+    "sheet": "#1a2338",
+    "level": "#4f9dff",
+    "levelmid": "#ffb545",
+    "levelhigh": "#ff5c5c",
+    "good": "#3ddc84",
+    "warn": "#ffb545",
+    "bad": "#ff5c5c",
+    "glowa": "#2e68dc",
+    "glowb": "#8848d6",
+    "glowc": "#0e9488"
+  },
+  "background": "radial-gradient(circle at 12% 0%,$glowa/55,$glowa/0 55%),radial-gradient(circle at 95% 18%,$glowb/50,$glowb/0 50%),radial-gradient(circle at 60% 115%,$glowc/45,$glowc/0 55%),$bg",
+  "palette": ["#2f6fde", "#7a4fd0", "#c2417c", "#d1493f", "#e08a1e", "#2f9e58", "#128f8b", "#3a4866"],
+  "cards": ["#2f6fde", "#7a4fd0", "#128f8b", "#2f9e58", "#d1493f", "#3a4866"]
+}

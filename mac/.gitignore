@@ -1,0 +1,12 @@
+# personal: Wi-Fi key, mail login, weather place, to-do list, own buttons and pictures
+config/*
+!config/launchpad.default.json
+# made on each PC
+bin/
+cache/
+logs/
+node_modules/
+*.tmp
+# themes made in the editor
+themes/my-*.json
+.DS_Store

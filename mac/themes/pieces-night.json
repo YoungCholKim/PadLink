@@ -1,0 +1,18 @@
+{
+  "name": "밤 조각",
+  "order": 9,
+  "from": "pieces",
+  "colors": {
+    "bg": "#17161c",
+    "tile": "#26242e",
+    "ink": "#f5f1ea",
+    "accent": "#f6c344",
+    "onaccent": "#2b1f02",
+    "levelhigh": "#ff8f6b",
+    "bad": "#ff8f6b",
+    "monitora": "#8fd0a5",
+    "monitorb": "#f6c344"
+  },
+  "palette": ["#34376e/#dfe0ff", "#24513a/#cfeed9", "#5c4710/#ffe7a3", "#6d1f3a/#ffd3e0", "#6b3420/#ffdccc", "#17465a/#cdeefa", "#4d2a66/#ecd8fa", "#34313d/#d6d0c6"],
+  "cards": ["#24513a/#cfeed9", "#6b3420/#ffdccc", "#34376e/#dfe0ff", "#5c4710/#ffe7a3", "#6d1f3a/#ffd3e0", "#34313d/#d6d0c6"]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "종이",
+  "order": 4,
+  "look": "paper",
+  "colors": {
+    "bg": "#f1ede4",
+    "tile": "#ffffff",
+    "ink": "#1c1b19",
+    "accent": "#c8401f",
+    "onaccent": "#ffffff",
+    "soft": "#4c4840",
+    "dim": "#6d685e",
+    "faint": "#7a7468",
+    "button": "#e6e0d3"
+  },
+  "palette": ["#ffffff", "#e2dccf", "#1c1b19", "#c8401f", "#d9a441", "#7d9474", "#7f98b0", "#b58a93"]
+}

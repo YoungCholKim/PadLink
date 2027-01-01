@@ -1,0 +1,18 @@
+{
+  "name": "단말기",
+  "order": 10,
+  "from": "paper",
+  "options": {
+    "font": "Menlo,Consolas,\"Apple SD Gothic Neo\",\"Malgun Gothic\",monospace",
+    "nums": "Menlo,Consolas,monospace"
+  },
+  "colors": {
+    "bg": "#04100a",
+    "tile": "#0d2217",
+    "ink": "#8df5b0",
+    "accent": "#ffc34d",
+    "onaccent": "#241700"
+  },
+  "palette": ["#0d2217", "#1d4a31", "#8df5b0", "#ffc34d", "#e08a3c", "#2f9e74", "#3f8fa8", "#b06a9a"],
+  "css": "#clock{font-size:150px;letter-spacing:-8px;top:60px}#date,.card{font-weight:400}.card{font-size:24px}.card:before{content:\">\";margin-right:14px;opacity:.5}h2.ap{font-size:32px}.nk{font-size:32px}.rg b{font-size:84px;letter-spacing:-5px;line-height:124px;margin:0 0 10px}#k4{font-size:64px;line-height:1.2}.b{border-radius:4px}#nt b{font-size:22px}@media (orientation:portrait){#clock{font-size:190px}.card{font-size:28px}}"
+}
