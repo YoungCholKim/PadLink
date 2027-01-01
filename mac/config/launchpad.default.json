@@ -1,0 +1,769 @@
+{
+  "v": 5,
+  "groups": [
+    {
+      "title": "Claude",
+      "app": "com.anthropic.claudefordesktop",
+      "items": [
+        {
+          "type": "keys",
+          "name": "승인 (한 번)",
+          "keys": "cmd+enter",
+          "icon": "svg:check",
+          "color": "#2b8a4b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "거절",
+          "keys": "esc",
+          "icon": "svg:close",
+          "color": "#c23b3b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "1번",
+          "keys": "1",
+          "icon": "text:1",
+          "tint": 1,
+          "line": true
+        },
+        {
+          "type": "keys",
+          "name": "2번",
+          "keys": "2",
+          "icon": "text:2",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "3번",
+          "keys": "3",
+          "icon": "text:3",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "4번",
+          "keys": "4",
+          "icon": "text:4",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "보내기",
+          "keys": "enter",
+          "icon": "text:↵",
+          "tint": 1
+        }
+      ]
+    },
+    {
+      "title": "Antigravity",
+      "app": "com.google.antigravity com.google.antigravity-ide",
+      "items": [
+        {
+          "type": "keys",
+          "name": "승인",
+          "keys": "alt+enter",
+          "icon": "svg:check",
+          "color": "#2b8a4b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "거절",
+          "keys": "alt+shift+backspace",
+          "icon": "svg:close",
+          "color": "#c23b3b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "입력창",
+          "keys": "cmd+l",
+          "icon": "svg:edit",
+          "tint": 1,
+          "line": true
+        },
+        {
+          "type": "keys",
+          "name": "보내기",
+          "keys": "enter",
+          "icon": "text:↵",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "이전 대화",
+          "keys": "alt+up",
+          "icon": "text:↑",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "다음 대화",
+          "keys": "alt+down",
+          "icon": "text:↓",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "새 대화",
+          "keys": "cmd+n",
+          "icon": "svg:plus",
+          "tint": 1
+        }
+      ]
+    },
+    {
+      "title": "터미널 AI (Claude Code, Codex)",
+      "app": "com.apple.terminal com.googlecode.iterm2 dev.warp.warp-stable com.mitchellh.ghostty",
+      "items": [
+        {
+          "type": "keys",
+          "name": "승인 (선택한 항목)",
+          "keys": "enter",
+          "icon": "svg:check",
+          "color": "#2b8a4b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "거절",
+          "keys": "esc",
+          "icon": "svg:close",
+          "color": "#c23b3b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "1번",
+          "keys": "1",
+          "icon": "text:1",
+          "tint": 1,
+          "line": true
+        },
+        {
+          "type": "keys",
+          "name": "2번",
+          "keys": "2",
+          "icon": "text:2",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "3번",
+          "keys": "3",
+          "icon": "text:3",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "4번",
+          "keys": "4",
+          "icon": "text:4",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "위로",
+          "keys": "up",
+          "icon": "text:↑",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "아래로",
+          "keys": "down",
+          "icon": "text:↓",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "모드 바꾸기",
+          "keys": "shift+tab",
+          "icon": "svg:layers",
+          "tint": 1
+        }
+      ]
+    },
+    {
+      "title": "브라우저",
+      "app": "com.google.chrome com.apple.safari com.microsoft.edgemac com.naver.whale org.mozilla.firefox company.thebrowser.browser",
+      "items": [
+        {
+          "type": "keys",
+          "name": "새 탭",
+          "keys": "cmd+t",
+          "icon": "svg:plus",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "탭 닫기",
+          "keys": "cmd+w",
+          "icon": "svg:close",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "닫은 탭 열기",
+          "keys": "cmd+shift+t",
+          "icon": "svg:undo",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "이전 탭",
+          "keys": "ctrl+shift+tab",
+          "icon": "svg:prev",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "다음 탭",
+          "keys": "ctrl+tab",
+          "icon": "svg:next",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "뒤로",
+          "keys": "cmd+left",
+          "icon": "svg:back",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "새로고침",
+          "keys": "cmd+r",
+          "icon": "svg:redo",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "주소창",
+          "keys": "cmd+l",
+          "icon": "svg:search",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "즐겨찾기",
+          "keys": "cmd+d",
+          "icon": "svg:star",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "전체 화면",
+          "keys": "ctrl+cmd+f",
+          "icon": "svg:desktop",
+          "tint": 0
+        }
+      ]
+    },
+    {
+      "title": "PowerPoint",
+      "app": "com.microsoft.powerpoint",
+      "items": [
+        {
+          "type": "keys",
+          "name": "처음부터",
+          "keys": "cmd+shift+enter",
+          "icon": "svg:play",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "여기부터",
+          "keys": "cmd+enter",
+          "icon": "svg:present",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "새 슬라이드",
+          "keys": "cmd+shift+n",
+          "icon": "svg:plus",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "복제",
+          "keys": "cmd+d",
+          "icon": "svg:copy",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "그룹",
+          "keys": "cmd+alt+g",
+          "icon": "svg:grid",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "그룹 해제",
+          "keys": "cmd+alt+shift+g",
+          "icon": "svg:layers",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "서식 복사",
+          "keys": "cmd+shift+c",
+          "icon": "svg:edit",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "서식 붙여넣기",
+          "keys": "cmd+shift+v",
+          "icon": "svg:paste",
+          "tint": 3
+        }
+      ]
+    },
+    {
+      "title": "Keynote",
+      "app": "com.apple.iwork.keynote com.apple.keynote",
+      "items": [
+        {
+          "type": "keys",
+          "name": "재생",
+          "keys": "cmd+alt+p",
+          "icon": "svg:play",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "새 슬라이드",
+          "keys": "cmd+shift+n",
+          "icon": "svg:plus",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "복제",
+          "keys": "cmd+d",
+          "icon": "svg:copy",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "그룹",
+          "keys": "cmd+alt+g",
+          "icon": "svg:grid",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "그룹 해제",
+          "keys": "cmd+alt+shift+g",
+          "icon": "svg:layers",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "스타일 복사",
+          "keys": "cmd+alt+c",
+          "icon": "svg:edit",
+          "tint": 3
+        },
+        {
+          "type": "keys",
+          "name": "스타일 붙여넣기",
+          "keys": "cmd+alt+v",
+          "icon": "svg:paste",
+          "tint": 3
+        }
+      ]
+    },
+    {
+      "title": "Word",
+      "app": "com.microsoft.word",
+      "items": [
+        {
+          "type": "keys",
+          "name": "굵게",
+          "keys": "cmd+b",
+          "icon": "text:B",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "제목 1",
+          "keys": "cmd+alt+1",
+          "icon": "text:H1",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "본문",
+          "keys": "cmd+shift+n",
+          "icon": "text:¶",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "가운데 정렬",
+          "keys": "cmd+e",
+          "icon": "svg:selectall",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "바꾸기",
+          "keys": "ctrl+h",
+          "icon": "svg:search",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "인쇄",
+          "keys": "cmd+p",
+          "icon": "svg:print",
+          "tint": 0
+        }
+      ]
+    },
+    {
+      "title": "Excel",
+      "app": "com.microsoft.excel",
+      "items": [
+        {
+          "type": "keys",
+          "name": "합계",
+          "keys": "cmd+shift+t",
+          "icon": "text:Σ",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "필터",
+          "keys": "cmd+shift+f",
+          "icon": "svg:selectall",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "표 만들기",
+          "keys": "ctrl+t",
+          "icon": "svg:grid",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "셀 서식",
+          "keys": "cmd+1",
+          "icon": "svg:edit",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "편집",
+          "keys": "ctrl+u",
+          "icon": "svg:edit",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "오늘 날짜",
+          "keys": "ctrl+semicolon",
+          "icon": "svg:clock",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "인쇄",
+          "keys": "cmd+p",
+          "icon": "svg:print",
+          "tint": 5
+        }
+      ]
+    },
+    {
+      "title": "VS Code",
+      "app": "com.microsoft.vscode",
+      "items": [
+        {
+          "type": "keys",
+          "name": "명령 찾기",
+          "keys": "cmd+shift+p",
+          "icon": "svg:command",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "파일 찾기",
+          "keys": "cmd+p",
+          "icon": "svg:search",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "터미널",
+          "keys": "ctrl+backquote",
+          "icon": "svg:desktop",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "옆 창",
+          "keys": "cmd+b",
+          "icon": "svg:left",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "주석",
+          "keys": "cmd+slash",
+          "icon": "svg:edit",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "실행",
+          "keys": "f5",
+          "icon": "svg:play",
+          "tint": 0
+        }
+      ]
+    },
+    {
+      "title": "Finder",
+      "app": "com.apple.finder",
+      "items": [
+        {
+          "type": "keys",
+          "name": "새 폴더",
+          "keys": "cmd+shift+n",
+          "icon": "svg:folder",
+          "tint": 4
+        },
+        {
+          "type": "keys",
+          "name": "이름 바꾸기",
+          "keys": "enter",
+          "icon": "svg:edit",
+          "tint": 4
+        },
+        {
+          "type": "keys",
+          "name": "위로",
+          "keys": "cmd+up",
+          "icon": "svg:back",
+          "tint": 4
+        },
+        {
+          "type": "keys",
+          "name": "새 탭",
+          "keys": "cmd+t",
+          "icon": "svg:plus",
+          "tint": 4
+        },
+        {
+          "type": "keys",
+          "name": "정보 가져오기",
+          "keys": "cmd+i",
+          "icon": "svg:grid",
+          "tint": 4
+        },
+        {
+          "type": "keys",
+          "name": "미리 보기",
+          "keys": "space",
+          "icon": "svg:right",
+          "tint": 4
+        }
+      ]
+    },
+    {
+      "title": "앱",
+      "items": []
+    },
+    {
+      "title": "한 번에",
+      "items": [
+        {
+          "type": "macro",
+          "name": "작업 시작",
+          "size": "w",
+          "icon": "svg:bolt",
+          "steps": [
+            {
+              "do": "app",
+              "id": "com.apple.Safari",
+              "name": "Safari"
+            },
+            {
+              "do": "place",
+              "pos": "left"
+            },
+            {
+              "do": "app",
+              "id": "com.apple.Notes",
+              "name": "메모"
+            },
+            {
+              "do": "place",
+              "pos": "right"
+            }
+          ],
+          "tint": 2
+        },
+        {
+          "type": "text",
+          "name": "인사말",
+          "text": "안녕하세요. 확인 후 답변드리겠습니다. 감사합니다.",
+          "tint": 2
+        }
+      ]
+    },
+    {
+      "title": "단축키",
+      "items": [
+        {
+          "type": "keys",
+          "name": "복사",
+          "keys": "cmd+c",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "붙여넣기",
+          "keys": "cmd+v",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "잘라내기",
+          "keys": "cmd+x",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "실행 취소",
+          "keys": "cmd+z",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "모두 선택",
+          "keys": "cmd+a",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "저장",
+          "keys": "cmd+s",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "찾기",
+          "keys": "cmd+f",
+          "tint": 0
+        },
+        {
+          "type": "keys",
+          "name": "한/영",
+          "keys": "hangul",
+          "tint": 0
+        }
+      ]
+    },
+    {
+      "title": "창과 시스템",
+      "items": [
+        {
+          "type": "keys",
+          "name": "데스크탑 보기",
+          "keys": "showdesktop",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "Mission Control",
+          "keys": "missioncontrol",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "왼쪽 절반",
+          "keys": "tileleft",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "오른쪽 절반",
+          "keys": "tileright",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "화면 캡처",
+          "keys": "cmd+shift+5",
+          "tint": 1
+        },
+        {
+          "type": "app",
+          "name": "활성 상태 보기",
+          "id": "com.apple.ActivityMonitor",
+          "icon": "svg:activity",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "Mac 잠금",
+          "keys": "lock",
+          "tint": 3
+        }
+      ]
+    },
+    {
+      "title": "소리와 음악",
+      "items": [
+        {
+          "type": "keys",
+          "name": "소리 -",
+          "keys": "volumedown",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "소리 +",
+          "keys": "volumeup",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "음소거",
+          "keys": "mute",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "이전 곡",
+          "keys": "prev",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "재생/정지",
+          "keys": "playpause",
+          "tint": 5
+        },
+        {
+          "type": "keys",
+          "name": "다음 곡",
+          "keys": "next",
+          "tint": 5
+        }
+      ]
+    }
+  ]
+}

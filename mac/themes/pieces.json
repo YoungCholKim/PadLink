@@ -1,0 +1,23 @@
+{
+  "name": "조각",
+  "order": 8,
+  "look": "pieces",
+  "colors": {
+    "bg": "#faf8f5",
+    "tile": "#ffffff",
+    "ink": "#23211e",
+    "accent": "#24513a",
+    "onaccent": "#ffffff",
+    "soft": "#57534c",
+    "dim": "#6f6a61",
+    "faint": "#7d776d",
+    "button": "#ece8e1",
+    "level": "#23211e",
+    "levelhigh": "#b3341c",
+    "bad": "#b3341c",
+    "monitora": "#24513a",
+    "monitorb": "#f6c344"
+  },
+  "palette": ["#dcddf6/#2f2f73", "#cfe3d4/#24513a", "#f7e3a6/#5b4308", "#f3c6d3/#6d1f3a", "#f9d9cc/#6b2a14", "#c9e2ec/#17465a", "#e4d6ee/#4d2a66", "#ece8e1/#57534c"],
+  "cards": ["#cfe3d4/#24513a", "#f9d9cc/#6b2a14", "#dcddf6/#2f2f73", "#f7e3a6/#5b4308", "#f3c6d3/#6d1f3a", "#ece8e1/#57534c"]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "숲",
+  "order": 3,
+  "from": "aurora",
+  "colors": {
+    "bg": "#0a1712",
+    "tile": "#34503f",
+    "ink": "#f4faf0",
+    "accent": "#4c9a5f",
+    "onaccent": "#ffffff",
+    "sheet": "#17301f",
+    "level": "#8fd694",
+    "levelmid": "#e6c65a",
+    "levelhigh": "#f08a5d",
+    "good": "#8fd694",
+    "warn": "#e6c65a",
+    "bad": "#f08a5d",
+    "glowa": "#2f7d4f",
+    "glowb": "#8a9a3a",
+    "glowc": "#1c6b72"
+  },
+  "palette": ["#3f8a58", "#5b7f3a", "#8a6a3c", "#a8583a", "#b98a2c", "#2f7a5a", "#2a7478", "#34503f"],
+  "cards": ["#3f8a58", "#5b7f3a", "#2a7478", "#b98a2c", "#a8583a", "#34503f"]
+}

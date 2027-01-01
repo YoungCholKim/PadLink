@@ -1,0 +1,13 @@
+{
+  "name": "낮",
+  "order": 7,
+  "from": "night",
+  "colors": {
+    "bg": "#eef2f6",
+    "tile": "#ffffff",
+    "ink": "#14202b",
+    "accent": "#1f6feb",
+    "onaccent": "#ffffff"
+  },
+  "palette": ["#ffffff", "#d5dee8", "#14202b", "#1f6feb", "#f2b632", "#3f9d74", "#7d8ff0", "#e0708f"]
+}
