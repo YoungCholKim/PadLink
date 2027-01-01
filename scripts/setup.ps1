@@ -43,6 +43,11 @@ else {
   Write-Host '  OK'
 }
 
+if (-not (Get-SwitchOk)) {
+  Write-Host '  확장 모니터를 쓸 때만 드라이버가 켜지게 합니다. 관리자 확인 창에서 [예]를 누르세요.'
+  if ((Invoke-Admin "$PSScriptRoot\monitor-switch.ps1" "-UserSid $([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)") -eq 0) { Write-Host '  OK' } else { Write-Host '  설정하지 못했습니다. 쓸 수는 있지만 Windows 설정에 모니터가 계속 보입니다.' -ForegroundColor Yellow }
+}
+
 Write-Host '[6/7] Wi-Fi 연결 (선택)'
 $wifi = 'config\wifi.json'
 if ($NoWifi -or -not (Ask '선 없이 같은 Wi-Fi에서도 쓸까요? 집처럼 믿을 수 있는 네트워크에서만 권합니다.')) {

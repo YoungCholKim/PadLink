@@ -9,7 +9,8 @@ Show ([Environment]::OSVersion.Version.Build -ge 19041 -and $env:PROCESSOR_ARCHI
 $node = Get-NodeOk; Show $node 'Node.js 20 이상' 'setup.cmd 를 실행하세요'
 Show ((Test-Path bin\PadHelper.exe) -and (Test-Path bin\PadTool.exe)) '프로그램 파일(bin)' 'setup.cmd 를 실행하세요'
 $apple = Get-AppleOk; Show $apple 'Apple USB 드라이버' 'iTunes를 설치하고 PC를 다시 시작하세요'
-$vdd = Get-VddDevice; Show ($vdd -and $vdd.Status -contains 'OK') '가상 모니터 드라이버' 'setup.cmd 를 실행하세요. 이미 했다면 PC를 다시 시작하세요'
+Show (Get-VddOk) '가상 모니터 드라이버' 'setup.cmd 를 실행하세요. 이미 했다면 PC를 다시 시작하세요'
+Show (Get-SwitchOk) '안 쓸 때 가상 모니터 숨기기' 'setup.cmd 를 실행하세요. 없어도 쓸 수 있지만 Windows 설정에 모니터가 계속 보입니다'
 $task = Get-ScheduledTask PadLink -ErrorAction SilentlyContinue
 Show ($task -and $task.Actions[0].WorkingDirectory -eq $root) '로그인할 때 자동 시작' '폴더를 옮겼거나 등록되지 않았습니다. setup.cmd 를 실행하세요'
 if ($node) { $s = (& node src\main.js status) -join ' '; Show ($LASTEXITCODE -eq 0) "PadLink 실행 중: $s" 'start-padlink.cmd 를 실행하세요' }

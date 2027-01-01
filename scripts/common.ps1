@@ -6,6 +6,9 @@ function Get-AppleOk {
   $c = New-Object Net.Sockets.TcpClient; try { return $c.ConnectAsync('127.0.0.1', 27015).Wait(1500) } catch { return $false } finally { $c.Close() }
 }
 function Get-VddDevice { Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.HardwareID -contains 'Root\MttVDD' } }
+# turned off while nobody uses it is normal (code 22)
+function Get-VddOk { $d = Get-VddDevice; return [bool]($d -and ($d.Status -contains 'OK' -or "$($d.Problem)" -match 'DISABLED|^22$')) }
+function Get-SwitchOk { return [bool](Get-ScheduledTask 'PadLink monitor on' -ErrorAction SilentlyContinue) -and [bool](Get-ScheduledTask 'PadLink monitor off' -ErrorAction SilentlyContinue) }
 function Get-WifiPort { try { $p = (Get-Content "$(Split-Path $PSScriptRoot)\config\wifi.json" -Raw -Encoding UTF8 | ConvertFrom-Json).port; if ($p) { return [int]$p } } catch {}; return 47820 }
 # our own rule, or one Windows made when it asked about Node.js
 function Get-WifiRule {

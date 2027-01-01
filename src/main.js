@@ -18,7 +18,9 @@ const ask=cmd=>new Promise(r=>{const c=net.connect(PIPE);let b='';c.on('connect'
   const log=require('./log'),usb=require('./usb'),session=require('./session'),pad=require('./launchpad'),wifi=require('./wifi');
   const blind=()=>process.env.PADLINK_TEST=='nousb'||!!process.env.PADLINK_TEST&&require('fs').existsSync(process.env.PADLINK_NOUSB||''),listDevices=async()=>blind()?[]:usb.listDevices(),findIpad=async()=>blind()?null:usb.findIpad(); // test: act as if no cable is there
   const ctl={mode:'',go:null,helper:null},state={device:null,mode:'menu',wake:false,at:0};let stopping=false;
-  const quit=async()=>{if(stopping)return;stopping=true;log('종료');const x=ctl.helper;if(x&&x.exitCode===null){const d=new Promise(r=>x.once('exit',r));x.stdin.write('Q\n');await Promise.race([d,sleep(4000)])}pad.stop();process.exit(0)};
+  const quit=async()=>{if(stopping)return;stopping=true;log('종료');const x=ctl.helper;if(x&&x.exitCode===null){const d=new Promise(r=>x.once('exit',r));x.stdin.write('Q\n');await Promise.race([d,sleep(4000)])}
+    // the guard switches the monitor driver off as its last act; Task Scheduler would end it together with us
+    const g=ctl.guard;if(g&&g.exitCode===null){const d=new Promise(r=>g.once('exit',r));g.stdin.end();await Promise.race([d,sleep(6000)])}pad.stop();process.exit(0)};
   for(const s of ['SIGINT','SIGTERM','SIGHUP','SIGBREAK'])process.on(s,quit);
   const server=net.createServer(c=>{let b='';c.on('error',()=>{});c.on('data',async d=>{b+=d;if(!b.endsWith('\n'))return;b=b.trim();let r='ok';
     if(b=='quit'){c.end('종료합니다');return quit()}
@@ -32,6 +34,10 @@ const ask=cmd=>new Promise(r=>{const c=net.connect(PIPE);let b='';c.on('connect'
   for(let i=0;;i++){const e=await new Promise(r=>{server.once('error',r);server.listen(PIPE,()=>{server.removeListener('error',r);r(null)})});if(!e)break;if(i>=12){log('PadLink을 시작할 수 없습니다: '+e.message);process.exit(1)}await sleep(1000)}
   server.on('error',e=>log('명령 통로: '+e.message));
   spawnSync(path.join(__dirname,'..','bin','PadHelper.exe'),['detach'],{windowsHide:true}); // left on by a crash or power cut
+  // turns the virtual monitor off whenever Windows brings it back without an iPad session; ends when PadLink ends
+  const guard=()=>{if(stopping)return;const g=ctl.guard=require('child_process').spawn(path.join(__dirname,'..','bin','PadHelper.exe'),['guard'],{stdio:['pipe','pipe','ignore'],windowsHide:true});
+    g.stdin.on('error',()=>{});g.on('error',()=>{});g.stdout.on('data',d=>{if(String(d).includes('guard off'))log('Windows가 다시 켠 가상 모니터를 껐습니다')});g.on('exit',()=>setTimeout(guard,10000))};
+  guard();
   log('PadLink 시작. 아이패드를 USB로 연결하세요.');
   // ---- Wi-Fi: one screen at a time. USB wins; between two Wi-Fi devices the newest wins ----
   let waiting=null,wcur=null,wakeUp=null;const TAKEN='다른 기기에서 쓰는 중입니다. 이 화면을 누르면 다시 가져옵니다';

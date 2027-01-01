@@ -74,7 +74,22 @@ static unsafe class P {
   // turn off only our monitor; every other monitor keeps its settings
   static void Detach(){uint np,nm;if(!On()||GetDisplayConfigBufferSizes(2,out np,out nm)!=0)return;byte[] p=new byte[np*72],m=new byte[nm*64];if(QueryDisplayConfig(2,ref np,p,ref nm,m,IntPtr.Zero)!=0||np<2)return;
     for(int i=0;i<np;i++){byte[] b=new byte[84];b[0]=1;b[4]=84;Array.Copy(p,i*72,b,8,12);if(DisplayConfigGetDeviceInfo(b)==0&&Encoding.Unicode.GetString(b,20,64).TrimEnd('\0')==dev)p[i*72+68]=0;}
-    int r=SetDisplayConfig(np,p,nm,m,0x80|0x20|0x400);if(r!=0)Log("detach "+r);}
+    int r=SetDisplayConfig(np,p,nm,m,0x80|0x20|0x400|0x200);if(r!=0)Log("detach "+r);}
+  // Windows may turn our monitor on again by itself (after sleep, or when another monitor is plugged in).
+  // This watches for that and turns it off unless a monitor session holds the mutex.
+  const string BUSY="PadLinkMonitorInUse";
+  // The driver itself is off while no monitor session runs, so Windows does not list a monitor at all.
+  // Two tasks made by scripts\monitor-switch.ps1 do it; without them the monitor is only turned off.
+  static bool Driver(bool on){try{var i=new ProcessStartInfo(Environment.SystemDirectory+"\\schtasks.exe","/run /tn \"PadLink monitor "+(on?"on":"off")+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+    using(var p=Process.Start(i)){p.WaitForExit(5000);return p.HasExited&&p.ExitCode==0;}}catch(Exception){return false;}}
+  static bool Until(bool there,int ms){for(int t=0;t<ms;t+=100){dev=FindVirtual();if((dev!=null)==there)return true;Thread.Sleep(100);}return false;}
+  static bool Busy(){Mutex x;if(!Mutex.TryOpenExisting(BUSY,out x))return false;x.Dispose();return true;}
+  // one switch at a time, so a session that starts while the driver goes off waits and turns it on again
+  static void Switch(bool on){using(var k=new Mutex(false,"PadLinkMonitorSwitch")){bool got=false;try{got=k.WaitOne(9000);}catch(AbandonedMutexException){got=true;}
+    try{dev=FindVirtual();if(on?dev==null:dev!=null&&!Busy())if(Driver(on)){if(!Until(on,8000))Log("driver "+(on?"on":"off")+": no change");else if(on)Thread.Sleep(300);}}finally{if(got)k.ReleaseMutex();}}}
+  static void Guard(){int seen=0,idle=0;while(true){Thread.Sleep(1000);try{if(Busy()){seen=idle=0;continue;}
+    if(FindVirtual()==null)idle=0;else if(++idle==10)Switch(false);else if(idle>300)idle=0;
+    dev=FindVirtual();if(dev==null||!On()){seen=0;continue;}if(++seen<2)continue;Detach();if(!On()){Log("guard off");seen=0;}else seen=-28;}catch(Exception e){Log("guard "+e.Message);}}}
 
   // ---------- capture ----------
   static IntPtr d3d,ctx,dup,last,stage;static int W,H;
@@ -274,6 +289,8 @@ static unsafe class P {
     dev=FindVirtual();virt=dev!=null;
     if(av.Length>0&&av[0]=="mirror"){dev=Primary();virt=false;}
     if(av.Length>0&&av[0]=="detach"){if(virt)Detach();return 0;}
+    if(av.Length>0&&av[0]=="guard"){var gt=new Thread(Guard);gt.IsBackground=true;gt.Start();while(Console.In.ReadLine()!=null){}if(!Busy())Driver(false);return 0;}
+    var busy=new Mutex(false,BUSY);if(av.Length>0&&av[0]!="mirror"){Switch(true);virt=dev!=null;}
     if(dev==null){Log("no virtual display");return 2;}
     if(virt&&av.Length>1)Attach(int.Parse(av[0]),int.Parse(av[1]));
     foreach(string s in av){if(s=="nofollow")follow=false;if(s=="light"){light=true;qSharp=70;}}
@@ -283,6 +300,6 @@ static unsafe class P {
     foreach(ThreadStart t in new ThreadStart[]{Capture,Cursor,Hold}){var th=new Thread(t);th.IsBackground=true;th.Start();}
     string l;while((l=Console.In.ReadLine())!=null){if(l=="G")Interlocked.Increment(ref credit);else if(l=="Q")break;else if(l=="R"){if(dirty!=null)Fill(dirty);}else if(l.StartsWith("T "))try{Touch(l.Substring(2));}catch(Exception e){Log("touch "+e.Message);}}
     lock(cons){foreach(var c in cons.Values)c.st='X';Inject();}
-    quit=true;Thread.Sleep(80);if(virt)Detach();return 0;
+    quit=true;Thread.Sleep(80);if(virt)Detach();GC.KeepAlive(busy);return 0;
   }
 }
