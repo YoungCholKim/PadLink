@@ -51,7 +51,7 @@ async function session(dev,opts,ctl){
     x.stdout.on('data',d=>{parts.push(d);have+=d.length;if(have<5)return;if(buf.length>=4&&have<4+buf.readUInt32LE(0))return;
       buf=parts.length>1?Buffer.concat(parts):parts[0];let p=0;while(buf.length-p>=4){const n=buf.readUInt32LE(p);if(buf.length-p<4+n)break;fromHelper(x,String.fromCharCode(buf[p+4]),buf.toString('latin1',p+5,p+4+n));p+=4+n}
       buf=buf.subarray(p);parts=[buf];have=buf.length});
-    x.on('exit',c=>{if(h!==x)return;h=null;const why=c==2?'가상 모니터를 만들지 못했습니다':c==3?'Mac의 화면 기록 권한이 필요합니다':'';log('화면 도구 종료 코드 '+c+(why?' - '+why+(c==3?'. 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록에서 PadLink를 켜고 다시 시작하세요':''):''));go('menu');if(why)ok(w.eval('G('+JSON.stringify(why)+')'))})};
+    x.on('exit',c=>{if(h!==x)return;h=null;const why=c==2?'가상 모니터를 만들지 못했습니다':c==3?'Mac의 화면 기록 권한이 필요합니다':c==4?'Mac 화면을 가져오지 못했습니다. 확장 모니터를 다시 켜 보세요':'';log('화면 도구 종료 코드 '+c+(why?' - '+why+(c==3?'. 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록에서 PadLink를 켜고 다시 시작하세요':''):''));go('menu');if(why)ok(w.eval('G('+JSON.stringify(why)+')'))})};
   const fromHelper=(x,k,s)=>{if(x!==h)return;
     if(k=='F'){T0.set(parseInt(s.slice(2)),[performance.now(),s.length,/\/1$/.test(s)?1:0]);granted=false;grant();frames++;kb+=s.length/1024;ok(w.eval(s))}
     else if(k=='C'){curNext=s;pushCur()}
