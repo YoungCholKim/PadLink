@@ -1,6 +1,134 @@
 {
   "groups": [
     {
+      "title": "Claude",
+      "app": "claude.exe",
+      "items": [
+        {
+          "type": "keys",
+          "name": "승인 (한 번)",
+          "keys": "ctrl+enter",
+          "icon": "svg:check",
+          "color": "#2b8a4b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "거절",
+          "keys": "esc",
+          "icon": "svg:close",
+          "color": "#c23b3b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "1번",
+          "keys": "1",
+          "icon": "text:1",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "2번",
+          "keys": "2",
+          "icon": "text:2",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "3번",
+          "keys": "3",
+          "icon": "text:3",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "4번",
+          "keys": "4",
+          "icon": "text:4",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "보내기",
+          "keys": "enter",
+          "icon": "text:↵",
+          "tint": 1
+        }
+      ]
+    },
+    {
+      "title": "터미널 AI (Claude Code, Codex)",
+      "app": "windowsterminal.exe powershell.exe pwsh.exe cmd.exe",
+      "items": [
+        {
+          "type": "keys",
+          "name": "승인 (선택한 항목)",
+          "keys": "enter",
+          "icon": "svg:check",
+          "color": "#2b8a4b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "거절",
+          "keys": "esc",
+          "icon": "svg:close",
+          "color": "#c23b3b",
+          "size": "w"
+        },
+        {
+          "type": "keys",
+          "name": "1번",
+          "keys": "1",
+          "icon": "text:1",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "2번",
+          "keys": "2",
+          "icon": "text:2",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "3번",
+          "keys": "3",
+          "icon": "text:3",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "4번",
+          "keys": "4",
+          "icon": "text:4",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "위로",
+          "keys": "up",
+          "icon": "text:↑",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "아래로",
+          "keys": "down",
+          "icon": "text:↓",
+          "tint": 1
+        },
+        {
+          "type": "keys",
+          "name": "모드 바꾸기",
+          "keys": "shift+tab",
+          "icon": "svg:layers",
+          "tint": 1
+        }
+      ]
+    },
+    {
       "title": "브라우저",
       "app": "chrome.exe msedge.exe whale.exe firefox.exe",
       "items": [

@@ -4,7 +4,7 @@
   if(window.__off)__off();
   var D=document,B=D.body,n=0,mode='',TM=THEME;
   function say(s){s='~'+NONCE+'.'+(++n)+'|'+s;if(!PL.send(s))console.log(s)}
-  window.__note=function(s){$('ms').textContent=s};
+  window.__note=function(s){$('msg').textContent=s?' · '+s:'';linkState()};
   // opened from the home screen: no Safari bars, content runs under the 20 px status bar
   var FULL=!!navigator.standalone,TOP=FULL?20:0;
   function icon(){var c=D.createElement('canvas'),x=c.getContext('2d');c.width=c.height=152;
@@ -22,7 +22,7 @@
   var CARDS=[['monitor','desktop','확장 모니터','터치되는 두 번째 화면'],['pad','grid','런치패드','앱과 단축키를 한 번에'],['touch','mouse','터치패드','마우스와 숫자 키패드'],['stat','gauge','PC 상태','배터리, 성능, 음악'],['talk','present','발표 리모컨','슬라이드, 노트, 타이머'],['ipad','tablet','일반 아이패드','평소처럼 사용']];
   function cards(){$('cards').innerHTML=CARDS.map(function(c,i){return '<div class="card" data-o="'+c[0]+'" style="'+(TM.cards?paint(TM.cards[i]):'')+'">'+svg(c[1])+'<b>'+c[2]+'</b><span>'+c[3]+'</span></div>'}).join('')}
   B.innerHTML='<div id="bg"></div><div class="v" id="mon"><canvas id="c" style="position:absolute"></canvas><img id="p" style="position:absolute;left:0;top:0;display:none;pointer-events:none"><div id="mb"></div></div>'+
-    '<div class="v" id="menu"><div id="clock"></div><div id="mi"><div id="date"></div><div id="m1"></div><div id="m2"></div></div><div class="p f o" id="tbn" data-o="theme">'+svg('palette')+'<i>테마</i></div><div id="cards"></div><div id="hm"><div id="h1" data-h="set"></div><div id="h2" data-h="mail"></div><div id="h3"></div></div><div id="ms">'+(FULL?'':'<div id="fu" data-h="full">주소창 없이 전체화면으로 쓰는 방법</div>')+'</div></div>'+
+    '<div class="v" id="menu"><div id="clock"></div><div id="mi"><div id="date"></div><div id="m1"></div><div id="m2"></div></div><div class="p f o" id="tbn" data-o="theme">'+svg('palette')+'<i>테마</i></div><div id="cards"></div><div id="hm"><div id="h1" data-h="set"></div><div id="h2" data-h="mail"></div><div id="h3"></div></div><div id="ms"><span id="cns"></span><span id="msg"></span>'+(FULL?'':' · <div id="fu" data-h="full">주소창 없이 전체화면으로 쓰는 방법</div>')+'</div></div>'+
     '<div class="v s" id="pad"><div class="bar"><div class="p f o" data-o="menu">'+svg('home')+'</div><div class="t" id="pt"></div><u></u>'+
       '<div class="p ne" data-o="monitor">'+svg('desktop')+'모니터</div><div class="p ne" data-m="edit">'+svg('edit')+'꾸미기</div>'+
       '<div class="p ed" data-o="theme">'+svg('palette')+'테마</div><div class="p ed" data-s="-1">작게 −</div><div class="p ed" data-s="1">크게 +</div><div class="p ed" data-e="1">'+svg('plus')+'앱</div><div class="p ed hi" data-m="done">완료</div></div><div id="pg"></div><div style="height:34px"></div></div>'+
@@ -30,11 +30,19 @@
     '<div class="v" id="ipad"><div id="ip">'+svg('tablet')+'<b>일반 아이패드 모드</b><p>홈 버튼을 눌러 평소처럼 쓰세요</p><div class="p" data-o="menu">PadLink 메뉴로 돌아가기</div></div></div>'+
     '<div class="v" id="touch"></div><div class="v s" id="stat"></div><div class="v" id="talk"></div>'+
     '<div class="v s" id="thm"><div class="bar"><div class="t" style="margin-left:4px">테마</div><u></u><div class="p" data-h="set">'+svg('home')+'메인 화면 설정</div><div class="p hi" data-o="untheme">완료</div></div><div id="tg"></div></div>'+
-    '<div id="dim"><div id="sheet"></div></div>';
+    '<div id="dim"><div id="sheet"></div></div><div id="cnb"></div>';
   function $(i){return D.getElementById(i)}
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
   window.V=function(m){mode=m;['mon','menu','pad','edit','ipad','touch','stat','talk'].forEach(function(i){$(i).style.display=(i==(m=='monitor'?'mon':m))?'block':'none'});$('bg').style.display=m=='monitor'?'none':'block';$('mb').style.display=m=='monitor'?'block':'none';$('thm').style.display='none';$('dim').style.display='none';if(m!='pad'&&m!='edit')edit(false);if(m=='monitor')size();if(m=='pad')lay();if(m=='menu')home();calm();clockT()};
-  window.G=function(s){$('ms').textContent=s};
+  window.G=function(s){$('msg').textContent=s?' · '+s:''};
+
+  // ---- link to the PC: a line on the main screen, and a notice on every screen while it is lost ----
+  var lst='',lat=PL.lat||0,lwas=!!PL.was; // PL outlives this page, which the PC sends again after a loss
+  function linkState(){var n=Date.now(),s=PL.stop?'taken':!PL.up?'lost':PL.on?'wifi':lst!='usb'&&n-PL.last>3000?'lost':'usb',b=$('cnb'),ok=s=='wifi'||s=='usb';if(s!=lst){if(ok&&lwas)lat=PL.lat=n;else if(!ok&&(lst=='wifi'||lst=='usb'||!lst))lat=n;lwas=PL.was=!ok;lst=s;
+      $('cns').innerHTML='<i class="'+(ok?'on':'no')+'"></i>'+(s=='wifi'?'Wi-Fi로 연결됨':s=='usb'?'USB로 연결됨':s=='taken'?'연결 안 됨':'PC와 연결 끊김')}
+    var t=ok?(lat&&n-lat<3500?'PC와 다시 연결되었습니다 ('+(s=='wifi'?'Wi-Fi':'USB')+')':''):s=='taken'?'PC와 연결되어 있지 않습니다. 화면을 누르면 다시 연결합니다':n-lat<15000?'PC와 연결이 끊겼습니다. 다시 연결하는 중':'PC를 찾을 수 없습니다. PC가 켜져 있고 같은 Wi-Fi인지 확인하세요';
+    if(mode=='ipad')t='';b.style.display=t?'block':'none';b.className=ok?'on':'no';if(t&&b.textContent!=t)b.textContent=t}
+  window.__lost=linkState;var lt=setInterval(linkState,1000);
 
   // ---- clock: PC time, because an offline iPad may be wrong ----
   var skew=0;window.H=function(t){skew=t-Date.now();tick()};
@@ -175,5 +183,5 @@ MODES_JS
   var aw=setInterval(function(){if(!OLD)return;if(mode&&mode!='menu'&&mode!='ipad'){window.__aw=(window.__aw||0)+1;
     // Wi-Fi: an address on the PC that never answers. A refused or answered one can replace this page, and only USB could bring it back
     if(Date.now()-PL.last>2000)return;location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
-  window.__off=function(){window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
+  window.__off=function(){window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(lt);if(window.__lost===linkState)window.__lost=null;clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
 })();void 0

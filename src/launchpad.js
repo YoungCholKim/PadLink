@@ -34,6 +34,9 @@ async function config(){
     // a freshly created config already holds the samples: only fill in the app ids
     for(const g of c.groups)for(const it of g.items)if(it.steps)for(const s of it.steps)if(s.app){s.id=id(s.app);s.name=s.app;delete s.app}
     c.v=2;save(c)}
+  if(c.v<3){ // version 3: answer buttons for AI agents, unless the user already has a group for that program
+    const base=JSON.parse(fs.readFileSync(path.join(ROOT,'config','launchpad.default.json'),'utf8')),has=new Set(c.groups.flatMap(g=>(g.app||'').split(/[,\s]+/)));
+    c.groups.unshift(...base.groups.filter(g=>/claude\.exe|windowsterminal\.exe/.test(g.app||'')&&!g.app.split(' ').some(a=>has.has(a))));c.v=3;save(c)}
   return c}
 const save=c=>{const t=CFG+'.tmp';fs.writeFileSync(t,JSON.stringify(c,null,2));fs.renameSync(t,CFG)};
 const changed=()=>{if(api.onChange)api.onChange()};
@@ -66,7 +69,7 @@ function cleanItem(i){const o={type:['app','keys','url','run','text','macro'].in
   if(o.type=='app')o.id=str(i.id,500);if(o.type=='keys')o.keys=str(i.keys,60).toLowerCase();if(o.type=='text')o.text=String(i.text||'').replace(/\r/g,'').slice(0,5000);if(o.type=='macro')o.steps=(i.steps||[]).slice(0,30).map(cleanStep).filter(Boolean);if(o.type=='url')o.url=str(i.url,2000);if(o.type=='run'){o.path=str(i.path,500);o.args=str(i.args,1000)}
   if(/^(#[0-9a-f]{6}|p[0-7])$/i.test(i.color||''))o.color=i.color;if(Number.isInteger(i.tint)&&i.tint>=0&&i.tint<8)o.tint=i.tint;if(['w','l'].includes(i.size))o.size=i.size;if(/^(svg|emoji|text|img|pic):/.test(i.icon||''))o.icon=str(i.icon,80);return o}
 const scale=v=>Math.max(.7,Math.min(1.8,+v||1));
-function replace(c){if(!c||!Array.isArray(c.groups))throw new Error('bad config');save({v:2,ui:{scale:scale(c.ui&&c.ui.scale)},groups:c.groups.slice(0,40).map(g=>({title:str(g.title,40),...(g.app?{app:str(g.app,200).toLowerCase()}:{}),items:(g.items||[]).slice(0,200).map(cleanItem)}))});changed()}
+function replace(c){if(!c||!Array.isArray(c.groups))throw new Error('bad config');save({v:3,ui:{scale:scale(c.ui&&c.ui.scale)},groups:c.groups.slice(0,40).map(g=>({title:str(g.title,40),...(g.app?{app:str(g.app,200).toLowerCase()}:{}),items:(g.items||[]).slice(0,200).map(cleanItem)}))});changed()}
 // edits made on the iPad: only look and order, never what a button runs
 async function edit(o){const c=await config();
   if(o.act=='scale'){c.ui={...c.ui,scale:scale(o.v)};return save(c)}
