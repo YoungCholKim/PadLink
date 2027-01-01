@@ -50,7 +50,7 @@ async function session(dev,opts,ctl){
     x.stdout.on('data',d=>{parts.push(d);have+=d.length;if(have<5)return;if(buf.length>=4&&have<4+buf.readUInt32LE(0))return;
       buf=parts.length>1?Buffer.concat(parts):parts[0];let p=0;while(buf.length-p>=4){const n=buf.readUInt32LE(p);if(buf.length-p<4+n)break;fromHelper(x,String.fromCharCode(buf[p+4]),buf.toString('latin1',p+5,p+4+n));p+=4+n}
       buf=buf.subarray(p);parts=[buf];have=buf.length});
-    x.on('exit',c=>{if(h!==x)return;h=null;log('화면 도구 종료 코드 '+c+(c==2?' - 가상 모니터 드라이버가 없습니다. scripts\\install-driver.ps1 을 실행하세요':''));go('menu');if(c==2)ok(w.eval("G('PC에 가상 모니터 드라이버가 없습니다 (매뉴얼 참고)')"))})};
+    x.on('exit',c=>{if(h!==x)return;h=null;log('화면 도구 종료 코드 '+c+(c==2?' - 가상 모니터 드라이버가 없습니다. scripts\\install-driver.ps1 을 실행하세요':c==3?' - 가상 모니터 드라이버를 켜지 못했습니다. setup.cmd 를 다시 실행하세요':''));go('menu');if(c==2)ok(w.eval("G('PC에 가상 모니터 드라이버가 없습니다 (매뉴얼 참고)')"));if(c==3)ok(w.eval("G('PC가 가상 모니터를 켜지 못했습니다. 잠시 뒤 다시 눌러 보세요')"))})};
   const fromHelper=(x,k,s)=>{if(x!==h)return;
     if(k=='F'){T0.set(parseInt(s.slice(2)),[performance.now(),s.length]);granted=false;grant();frames++;kb+=s.length/1024;ok(w.eval(s))}
     else if(k=='C'){curNext=s;pushCur()}

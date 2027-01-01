@@ -8,7 +8,8 @@ function Get-AppleOk {
 function Get-VddDevice { Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.HardwareID -contains 'Root\MttVDD' } }
 # turned off while nobody uses it is normal (code 22)
 function Get-VddOk { $d = Get-VddDevice; return [bool]($d -and ($d.Status -contains 'OK' -or "$($d.Problem)" -match 'DISABLED|^22$')) }
-function Get-SwitchOk { return [bool](Get-ScheduledTask 'PadLink monitor on' -ErrorAction SilentlyContinue) -and [bool](Get-ScheduledTask 'PadLink monitor off' -ErrorAction SilentlyContinue) }
+# the first version had one way to turn the driver on, which fails after a full boot
+function Get-SwitchOk { return "$((Get-ScheduledTask 'PadLink monitor on' -ErrorAction SilentlyContinue).Actions.Arguments)" -match 'Enable-PnpDevice' -and [bool](Get-ScheduledTask 'PadLink monitor off' -ErrorAction SilentlyContinue) }
 function Get-WifiPort { try { $p = (Get-Content "$(Split-Path $PSScriptRoot)\config\wifi.json" -Raw -Encoding UTF8 | ConvertFrom-Json).port; if ($p) { return [int]$p } } catch {}; return 47820 }
 # our own rule, or one Windows made when it asked about Node.js
 function Get-WifiRule {

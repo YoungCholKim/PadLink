@@ -82,11 +82,12 @@ static unsafe class P {
   // Two tasks made by scripts\monitor-switch.ps1 do it; without them the monitor is only turned off.
   static bool Driver(bool on){try{var i=new ProcessStartInfo(Environment.SystemDirectory+"\\schtasks.exe","/run /tn \"PadLink monitor "+(on?"on":"off")+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
     using(var p=Process.Start(i)){p.WaitForExit(5000);return p.HasExited&&p.ExitCode==0;}}catch(Exception){return false;}}
+  static bool stuck; // the driver is installed but Windows did not turn it on
   static bool Until(bool there,int ms){for(int t=0;t<ms;t+=100){dev=FindVirtual();if((dev!=null)==there)return true;Thread.Sleep(100);}return false;}
   static bool Busy(){Mutex x;if(!Mutex.TryOpenExisting(BUSY,out x))return false;x.Dispose();return true;}
   // one switch at a time, so a session that starts while the driver goes off waits and turns it on again
-  static void Switch(bool on){using(var k=new Mutex(false,"PadLinkMonitorSwitch")){bool got=false;try{got=k.WaitOne(9000);}catch(AbandonedMutexException){got=true;}
-    try{dev=FindVirtual();if(on?dev==null:dev!=null&&!Busy())if(Driver(on)){if(!Until(on,8000))Log("driver "+(on?"on":"off")+": no change");else if(on)Thread.Sleep(300);}}finally{if(got)k.ReleaseMutex();}}}
+  static void Switch(bool on){using(var k=new Mutex(false,"PadLinkMonitorSwitch")){bool got=false;try{got=k.WaitOne(16000);}catch(AbandonedMutexException){got=true;}
+    try{dev=FindVirtual();if(on?dev==null:dev!=null&&!Busy())if(Driver(on)){if(!Until(on,on?15000:8000)){Log("driver "+(on?"on":"off")+": no change");stuck=on;}else if(on)Thread.Sleep(300);}}finally{if(got)k.ReleaseMutex();}}}
   static void Guard(){int seen=0,idle=0;while(true){Thread.Sleep(1000);try{if(Busy()){seen=idle=0;continue;}
     if(FindVirtual()==null)idle=0;else if(++idle==10)Switch(false);else if(idle>300)idle=0;
     dev=FindVirtual();if(dev==null||!On()){seen=0;continue;}if(++seen<2)continue;Detach();if(!On()){Log("guard off");seen=0;}else seen=-28;}catch(Exception e){Log("guard "+e.Message);}}}
@@ -291,7 +292,7 @@ static unsafe class P {
     if(av.Length>0&&av[0]=="detach"){if(virt)Detach();return 0;}
     if(av.Length>0&&av[0]=="guard"){var gt=new Thread(Guard);gt.IsBackground=true;gt.Start();while(Console.In.ReadLine()!=null){}if(!Busy())Driver(false);return 0;}
     var busy=new Mutex(false,BUSY);if(av.Length>0&&av[0]!="mirror"){Switch(true);virt=dev!=null;}
-    if(dev==null){Log("no virtual display");return 2;}
+    if(dev==null){Log("no virtual display");return stuck?3:2;}
     if(virt&&av.Length>1)Attach(int.Parse(av[0]),int.Parse(av[1]));
     foreach(string s in av){if(s=="nofollow")follow=false;if(s=="light"){light=true;qSharp=70;}}
     if(virt&&follow){var ft=new Thread(Follow);ft.IsBackground=true;ft.Start();}
