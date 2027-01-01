@@ -19,7 +19,7 @@
   function shade(h,f){var o='#';for(var i=1;i<7;i+=2){var v=parseInt(h.substr(i,2),16);v=Math.round(f>0?v+(255-v)*f:v*(1+f));o+=('0'+v.toString(16)).slice(-2)}return o}
   function paint(h){if(/^p[0-7]$/.test(h||''))h=TM.pal[+h.charAt(1)];if(!/^#[0-9a-f]{6}(\/#[0-9a-f]{6})?$/i.test(h||''))return '';var a=h.split('/'),v=function(i){return parseInt(a[0].substr(i,2),16)};
     return 'background:'+a[0]+(TM.fill=='gradient'?';background:linear-gradient(150deg,'+shade(a[0],.24)+','+shade(a[0],-.18)+')':'')+';color:'+(a[1]||(v(1)*.3+v(3)*.59+v(5)*.11>TM.at?'#1c0a03':'#ffffff'))+';'}
-  var CARDS=[['monitor','desktop','확장 모니터','터치되는 두 번째 화면'],['pad','grid','런치패드','앱과 단축키를 한 번에'],['touch','mouse','터치패드','마우스와 숫자 키패드'],['stat','gauge','PC 상태','배터리, 성능, 음악'],['talk','present','발표 리모컨','슬라이드, 노트, 타이머'],['ipad','tablet','일반 아이패드','평소처럼 사용']];
+  var CARDS=[['monitor','desktop','확장 모니터','터치되는 두 번째 화면'],['pad','grid','런치패드','앱과 단축키를 한 번에'],['touch','mouse','터치패드','마우스, 키보드, 숫자'],['stat','gauge','PC 상태','배터리, 성능, 음악'],['talk','present','발표 리모컨','슬라이드, 노트, 타이머'],['ipad','tablet','일반 아이패드','평소처럼 사용']];
   function cards(){$('cards').innerHTML=CARDS.map(function(c,i){return '<div class="card" data-o="'+c[0]+'" style="'+(TM.cards?paint(TM.cards[i]):'')+'">'+svg(c[1])+'<b>'+c[2]+'</b><span>'+c[3]+'</span></div>'}).join('')}
   B.innerHTML='<div id="bg"></div><div class="v" id="mon"><canvas id="c" style="position:absolute"></canvas><img id="p" style="position:absolute;left:0;top:0;display:none;pointer-events:none"><div id="mb"></div></div>'+
     '<div class="v" id="menu"><div id="clock"></div><div id="mi"><div id="date"></div><div id="m1"></div><div id="m2"></div></div><div class="p f o" id="tbn" data-o="theme">'+svg('palette')+'<i>테마</i></div><div id="cards"></div><div id="hm"><div id="h1" data-h="set"></div><div id="h2" data-h="mail"></div><div id="h3"></div></div><div id="ms"><span id="cns"></span><span id="msg"></span>'+(FULL?'':' · <div id="fu" data-h="full">주소창 없이 전체화면으로 쓰는 방법</div>')+'</div></div>'+
@@ -33,7 +33,7 @@
     '<div id="dim"><div id="sheet"></div></div><div id="cnb"></div>';
   function $(i){return D.getElementById(i)}
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
-  window.V=function(m){mode=m;['mon','menu','pad','edit','ipad','touch','stat','talk'].forEach(function(i){$(i).style.display=(i==(m=='monitor'?'mon':m))?'block':'none'});$('bg').style.display=m=='monitor'?'none':'block';$('mb').style.display=m=='monitor'?'block':'none';$('thm').style.display='none';$('dim').style.display='none';if(m!='pad'&&m!='edit')edit(false);if(m=='monitor')size();if(m=='pad')lay();if(m=='menu')home();calm();clockT()};
+  window.V=function(m){mode=m;['mon','menu','pad','edit','ipad','touch','stat','talk'].forEach(function(i){$(i).style.display=(i==(m=='monitor'?'mon':m))?'block':'none'});$('bg').style.display=m=='monitor'?'none':'block';$('mb').style.display=m=='monitor'?'block':'none';$('thm').style.display='none';$('dim').style.display='none';if(m!='pad'&&m!='edit')edit(false);if(m=='monitor')size();if(m=='pad')lay();if(m=='menu')home();kb(false);calm();clockT()};
   window.G=function(s){$('msg').textContent=s?' · '+s:''};
 
   // ---- link to the PC: a line on the main screen, and a notice on every screen while it is lost ----
@@ -63,7 +63,7 @@
 
   // ---- taps ----
   // iOS Safari does not send click to document for plain divs, so taps are detected from touches (also ~300 ms faster).
-  var tp=null,DK=['h','g','o','b','e','y','m','s','z','w','n','k','d','r','t'];
+  var tp=null,DK=['x','h','g','o','b','e','y','m','s','z','w','n','k','d','r','t'];
   function A(ev){if(mode=='monitor')return;var l=ev.changedTouches[0],e=ev.type;
     if(e=='touchstart')tp=ev.touches.length==1?{x:l.clientX,y:l.clientY,t:ev.target}:null;
     else if(e=='touchmove'){if(tp&&Math.abs(l.clientX-tp.x)+Math.abs(l.clientY-tp.y)>14)tp=null}
@@ -71,7 +71,8 @@
   function K(t){while(t&&t!=B&&!(t.dataset&&DK.some(function(k){return t.dataset[k]!==undefined})))t=t.parentNode;if(!t||t==B)return false;var d=t.dataset;
     if(D.activeElement&&D.activeElement.tagName=='INPUT')D.activeElement.blur();
     if(d.n===undefined&&d.k===undefined){t.classList.add('on');setTimeout(function(){t.classList.remove('on')},140)}
-    if(d.h)homeTap(d);
+    if(d.x)kb(d.x=='on');
+    else if(d.h)homeTap(d);
     else if(d.g)say('H'+d.g);
     else if(d.o=='theme'){$('thm').style.display='block';say('H')}
     else if(d.o=='untheme')$('thm').style.display='none';
@@ -182,6 +183,6 @@ MODES_JS
   var OLD=/ OS [3-9]_/.test(navigator.userAgent);
   var aw=setInterval(function(){if(!OLD)return;if(mode&&mode!='menu'&&mode!='ipad'){window.__aw=(window.__aw||0)+1;
     // Wi-Fi: an address on the PC that never answers. A refused or answered one can replace this page, and only USB could bring it back
-    if(Date.now()-PL.last>2000)return;location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
+    if(Date.now()-PL.last>2000||Date.now()-kAt<60000)return;location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
   window.__off=function(){window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(lt);if(window.__lost===linkState)window.__lost=null;clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
 })();void 0

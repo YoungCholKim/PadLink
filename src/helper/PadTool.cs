@@ -2,6 +2,7 @@
 //   PadTool.exe apps <out.json>   list every Start-menu app
 //   PadTool.exe serve [watch]     one command per line on stdin, one "=result" line per command (none for M and W)
 //     K ctrl+shift+s  keys      T <base64 utf8>  type text      A <AppID>  open app      U <url>      R <path>\t<args>
+//     B <n>\t<base64 utf8>  n backspaces, then type text (live typing from the iPad keyboard)
 //     P left|right|top|bottom|full|center  place the window opened by the last A/U/R    I <AppID>  icon as base64 PNG
 //     M dx,dy  move pointer     W dx,dy  scroll     C l|r|m|ld|lu  mouse button         S  PC status as JSON
 //     O  PowerPoint state as JSON     E <slide>  slide picture (base64 JPEG)     X next|prev|start|here|end|black
@@ -50,11 +51,18 @@ static unsafe class PadTool{
   }
   static string Sent(bool ok){return ok?"ok":"blocked by Windows ("+Marshal.GetLastWin32Error()+")";}
   static string TypeText(string b64){
-    foreach(char c in Encoding.UTF8.GetString(Convert.FromBase64String(b64)).Replace("\r\n","\n")){
+    string t=Encoding.UTF8.GetString(Convert.FromBase64String(b64)).Replace("\r\n","\n");
+    for(int i=0;i<t.Length;i++){char c=t[i];
       if(c=='\n'){Keys("enter");Thread.Sleep(8);continue;}if(c=='\t'){Keys("tab");continue;}
-      INPUT d=new INPUT();d.type=1;d.scan=c;d.flags=4;INPUT u=d;u.flags=6;if(SendInput(2,new[]{d,u},Marshal.SizeOf(typeof(INPUT)))!=2)return Sent(false);Thread.Sleep(2);}
+      // the two halves of an emoji go together
+      int n=char.IsHighSurrogate(c)&&i+1<t.Length?2:1;var a=new INPUT[n*2];for(int j=0;j<n;j++){INPUT d=new INPUT();d.type=1;d.scan=t[i+j];d.flags=4;a[j*2]=d;d.flags=6;a[j*2+1]=d;}i+=n-1;
+      if(SendInput((uint)a.Length,a,Marshal.SizeOf(typeof(INPUT)))!=a.Length)return Sent(false);Thread.Sleep(2);}
     return "ok";
   }
+  // A Korean syllable grows by replacing it: backspace + new syllable. Excel's auto-complete would swallow that backspace, so a dot first takes the place of its suggestion.
+  static string Live(string s){string[] p=s.Split('\t');int n=int.Parse(p[0]);
+    if(n>0&&p[1]!=""&&Exe(GetForegroundWindow())=="excel.exe"){TypeText("Lg==");n++;}
+    for(int i=0;i<n;i++){string r=Keys("backspace");if(r!="ok")return r;if(n>8)Thread.Sleep(1);}return p[1]==""?"ok":TypeText(p[1]);}
   static string Mouse(uint f,int dx,int dy,int data){MINPUT m=new MINPUT();m.dx=dx;m.dy=dy;m.data=data;m.flags=f;return Sent(SendMouse(1,new[]{m},Marshal.SizeOf(typeof(MINPUT)))==1);}
   static string Button(string b){switch(b){case "l":Mouse(2,0,0,0);return Mouse(4,0,0,0);case "r":Mouse(8,0,0,0);return Mouse(16,0,0,0);case "m":Mouse(32,0,0,0);return Mouse(64,0,0,0);case "ld":return Mouse(2,0,0,0);case "lu":return Mouse(4,0,0,0);}return "?";}
 
@@ -170,7 +178,7 @@ static unsafe class PadTool{
     while((l=si.ReadLine())!=null){if(l.Length<1)continue;string a=l.Length>2?l.Substring(2):"",r="ok";
       try{switch(l[0]){
         case 'M':case 'W':{string[] p=a.Split(',');int x=int.Parse(p[0]),y=int.Parse(p[1]);if(l[0]=='M')Mouse(1,x,y,0);else{if(y!=0)Mouse(0x800,0,0,y);if(x!=0)Mouse(0x1000,0,0,x);}continue;}
-        case 'C':r=Button(a);break;case 'K':r=Keys(a);break;case 'T':r=TypeText(a);break;case 'P':r=Place(a);break;case 'I':r=Icon(a);break;case 'S':r=Status();break;
+        case 'C':r=Button(a);break;case 'K':r=Keys(a);break;case 'T':r=TypeText(a);break;case 'B':r=Live(a);break;case 'P':r=Place(a);break;case 'I':r=Icon(a);break;case 'S':r=Status();break;
         case 'O':r=Retry(Deck);break;case 'E':r=Retry(()=>SlidePic(int.Parse(a)));break;case 'X':r=Retry(()=>Show(a));break;
         case 'A':Remember();Open("explorer.exe","\"shell:AppsFolder\\"+a+"\"");break;
         case 'U':if(a.StartsWith("https://")||a.StartsWith("http://")){Remember();Open(a,"");}else r="only http/https";break;

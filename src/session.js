@@ -76,6 +76,8 @@ async function session(dev,opts,ctl){
     if(j!=last){last=j;await w.eval('O('+j+')')}
     for(const [id,n] of [[d.id,d.n],[d.nid,d.n+1]])if(id&&!slides.has(id)){const b=await pad.ask('talk','E '+n);if(!live())return;if(/^[A-Za-z0-9+/=]{50,}$/.test(b)){await w.eval('OJ('+JSON.stringify(id)+',"'+b+'")');slides.add(id)}}})};
   const KEYPAD=new Set(['esc','tab','enter','backspace','comma','numdiv','nummul','numsub','numadd','numdot',...Array.from({length:10},(_,i)=>'num'+i)]),MEDIA=new Set(['prev','next','playpause','volumeup','volumedown']),SHOW=new Set(['next','prev','start','here','end','black']);
+  // keys with held modifiers, from the key row above the iPad keyboard
+  const COMBO=/^((ctrl|alt|shift|win)\+)*([a-z0-9]|space|enter|backspace|delete|esc|tab|left|right|up|down|plus|minus|comma|period|slash|semicolon|backquote|num\d)$/;
   const input=c=>{if(mode=='touch')pad.tell('touch',c)};
   const go=m=>chain=chain.then(async()=>{if(closed)return;if(mode=='touch'&&m!='touch'){pad.ask('touch','C lu');pad.stop('touch')}mode=m;ctl.mode=m;opts.onMode(m);log('모드: '+m);await w.eval(`V('${m}')`);if(m!='monitor')await stopHelper();if(m=='pad'){padSent='';showPad().catch(e=>log('런치패드: '+e.message));statLoop('pad',3000)}if(m=='stat')statLoop();if(m=='talk')talkLoop();if(m=='menu')menuLoop();if(!['stat','menu','pad'].includes(m))pad.stop('stat');if(m!='talk')pad.stop('talk')}).catch(e=>{if(!closed)log('모드 전환: '+e.message)});
   ctl.go=m=>{asked=true;return go(m)};ctl.eval=js=>w.eval(js);
@@ -91,7 +93,9 @@ async function session(dev,opts,ctl){
       case 'M':if(/^-?\d{1,4},-?\d{1,4}$/.test(b))input('M '+b);break;
       case 'W':if(/^-?\d{1,5},-?\d{1,5}$/.test(b))input('W '+b);break;
       case 'C':if(/^(l|r|m|ld|lu)$/.test(b)&&mode=='touch')pad.ask('touch','C '+b);break;
-      case 'N':if(KEYPAD.has(b)&&mode=='touch')pad.ask('touch','K '+b);break;
+      case 'N':if((KEYPAD.has(b)||COMBO.test(b))&&mode=='touch')pad.ask('touch','K '+b);break;
+      // iPad keyboard: n characters to take back, then new text. Never logged
+      case 'K':{const j=b.indexOf('|'),n=b.slice(0,j),t=b.slice(j+1);if(mode=='touch'&&/^\d{1,4}$/.test(n)&&t.length<=4000)pad.ask('touch','B '+n+'\t'+Buffer.from(t).toString('base64'));break}
       case 'R':if((mode=='stat'||mode=='pad')&&MEDIA.has(b))pad.ask('stat','K '+b).then(()=>setTimeout(()=>kick&&kick(),300));else if(mode=='talk'&&SHOW.has(b))pad.ask('talk','X '+b).then(r=>{if(/^error/.test(r))log('발표: '+r);if(kick)kick()});break;
       case 'H':if(!b)ok(w.eval('TL('+JSON.stringify(themes.brief())+')'));else try{themes.set(b)}catch(e){log('테마: '+e.message)}break;
       case 'U':chain=chain.then(()=>pad.edit(JSON.parse(b))).catch(e=>log('꾸미기: '+e.message));break;

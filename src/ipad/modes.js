@@ -3,23 +3,54 @@
 
   // ---- touchpad ----
   var KEYS=[['esc','esc'],['numdiv','÷'],['nummul','×'],['backspace',0,'erase'],['num7','7'],['num8','8'],['num9','9'],['numsub','−'],['num4','4'],['num5','5'],['num6','6'],['numadd','+'],['num1','1'],['num2','2'],['num3','3'],['tab','tab'],['num0','0'],['numdot','.'],['comma',','],['enter',0,'check']];
-  $('touch').innerHTML=bar('터치패드')+'<div id="tw"><div id="tl"><div id="tp"><div id="th">한 손가락 이동 · 탭 클릭 · 두 손가락 스크롤 · 두 손가락 탭 오른쪽 클릭<br>탭한 뒤 바로 다시 눌러 끌면 드래그</div></div><div id="tb"><div class="mk" data-h="l">왼쪽</div><div class="mk" data-h="r">오른쪽</div></div></div>'+
+  var XK=[['esc','esc'],['tab','tab'],['ctrl','ctrl'],['alt','alt'],['shift','shift'],['win','win'],['left','←'],['up','↑'],['down','↓'],['right','→'],['delete','del'],['enter','enter']];
+  $('touch').innerHTML=bar('터치패드','<textarea id="xt" rows="1" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea><div class="p" id="xo" data-x="on">'+svg('keyboard')+'키보드</div><div class="p hi" id="xc" data-x="off">완료</div>')+'<div id="tw"><div id="xk">'+XK.map(function(k){return '<div data-h="'+k[0]+'">'+k[1]+'</div>'}).join('')+'</div><div id="tl"><div id="tp"><div id="th">한 손가락 이동 · 탭 클릭 · 두 손가락 스크롤 · 두 손가락 탭 오른쪽 클릭<br>탭한 뒤 바로 다시 눌러 끌면 드래그</div><div id="xh">위 칸에 보이는 글자가 PC에 바로 입력됩니다 · 여기는 터치패드</div></div><div id="tb"><div class="mk" data-h="l">왼쪽</div><div class="mk" data-h="r">오른쪽</div></div></div>'+
     '<div id="np">'+KEYS.map(function(k){return '<div class="nk'+(/^num\d|numdot|comma/.test(k[0])?'':' x')+'" data-h="'+k[0]+'">'+(k[2]?svg(k[2],28):k[1])+'</div>'}).join('')+'</div></div>';
   var F={},fn=0,maxF=0,t0=0,moved=0,upT=0,drag=false,rx=0,ry=0,sx=0,sy=0,held={},rep={};
   function send(d){say('M'+d)}
   function pad_(ev){if(mode!='touch')return;var e=ev.type,l=ev.changedTouches,now=Date.now(),i,t;
     for(i=0;i<l.length;i++){t=l[i];var id=t.identifier,h=t.target;while(h&&h!=B&&!(h.dataset&&h.dataset.h)&&h.id!='tp')h=h.parentNode;
       if(e=='touchstart'){
-        if(h&&h.dataset&&h.dataset.h){ev.preventDefault();var k=h.dataset.h;held[id]=h;h.classList.add('dn');if(k=='l')say('Cld');else if(k=='r')say('Cr');else{say('N'+k);(function(id,k){rep[id]=setTimeout(function f(){say('N'+k);rep[id]=setTimeout(f,70)},450)})(id,k)}}
-        else if(h&&h.id=='tp'){ev.preventDefault();if(!fn){t0=now;moved=0;maxF=0;rx=ry=sx=sy=0;if(now-upT<260){drag=true;say('Cld')}}F[id]={x:t.clientX,y:t.clientY};fn++;maxF=Math.max(maxF,fn)}}
+        if(h&&h.dataset&&h.dataset.h){ev.preventDefault();var k=h.dataset.h;held[id]=h;h.classList.add('dn');if(k=='l')clk('Cld');else if(k=='r')clk('Cr');else if(/^(ctrl|alt|shift|win)$/.test(k))modDown(k,h);else{k=combo(k);clk('N'+k);(function(id,k){rep[id]=setTimeout(function f(){say('N'+k);rep[id]=setTimeout(f,70)},450)})(id,k)}}
+        else if(h&&h.id=='tp'){ev.preventDefault();if(!fn){t0=now;moved=0;maxF=0;rx=ry=sx=sy=0;if(now-upT<260){drag=true;clk('Cld')}}F[id]={x:t.clientX,y:t.clientY};fn++;maxF=Math.max(maxF,fn)}}
       else if(e=='touchend'||e=='touchcancel'){
-        if(held[id]){ev.preventDefault();held[id].classList.remove('dn');if(held[id].dataset.h=='l')say('Clu');delete held[id];clearTimeout(rep[id]);delete rep[id]}
-        else if(F[id]){ev.preventDefault();delete F[id];fn--;if(!fn){upT=0;if(drag){drag=false;say('Clu');if(moved<8)upT=now}else if(moved<8&&now-t0<260&&e=='touchend'){if(maxF==1){say('Cl');upT=now}else if(maxF==2)say('Cr');else say('Cm')}}}}}
+        if(held[id]){ev.preventDefault();held[id].classList.remove('dn');if(held[id].dataset.h=='l')say('Clu');modUp(held[id].dataset.h);delete held[id];clearTimeout(rep[id]);delete rep[id]}
+        else if(F[id]){ev.preventDefault();delete F[id];fn--;if(!fn){upT=0;if(drag){drag=false;say('Clu');if(moved<8)upT=now}else if(moved<8&&now-t0<260&&e=='touchend'){if(maxF==1){clk('Cl');upT=now}else if(maxF==2)clk('Cr');else clk('Cm')}}}}}
     if(e=='touchmove'){var dx=0,dy=0,c=0;for(i=0;i<l.length;i++){t=l[i];var p=F[t.identifier];if(p){ev.preventDefault();dx+=t.clientX-p.x;dy+=t.clientY-p.y;p.x=t.clientX;p.y=t.clientY;c++}}
       if(!c)return;dx/=fn;dy/=fn;moved+=Math.abs(dx)+Math.abs(dy);if(moved<4)return;
       if(fn==1&&maxF==1||drag){var g=1.5+Math.min(2.2,Math.sqrt(dx*dx+dy*dy)*.09);rx+=dx*g;ry+=dy*g;var ax=Math.round(rx),ay=Math.round(ry);rx-=ax;ry-=ay;if(ax||ay)send(ax+','+ay)}
       else if(fn>1){sx-=dx*4;sy+=dy*4;var wx=Math.round(sx),wy=Math.round(sy);if(Math.abs(wx)<Math.abs(wy)*.6)wx=0;if(Math.abs(wy)<Math.abs(wx)*.6)wy=0;if(wx||wy){sx=sy=0;say('W'+wx+','+wy)}}}}
   function calm(){for(var i in rep)clearTimeout(rep[i]);for(i in held)held[i].classList.remove('dn');rep={};held={};F={};fn=0;drag=false}
+
+  // ---- the iPad's own keyboard ----
+  // The field keeps what was typed since the caret last moved on the PC. Each change is sent as "take back n, add text";
+  // that also covers Korean, where iOS replaces the last syllable on every key. Zero-width characters in front give the delete key something to delete.
+  var kbOn=false,kAt=0,xv='',xz=0,xt=$('xt'),xw=null,mods={},Z='';while(Z.length<60)Z+='\u200b';
+  var CL=/\uD83C[\uDDE6-\uDDFF]\uD83C[\uDDE6-\uDDFF]|(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S])(?:[\uFE0F\u20E3\u0300-\u036F]|\uD83C[\uDFFB-\uDFFF]|\u200D(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]))*/g;
+  var JA='ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡㅃㅉㄸㄲㅆㅒㅖ',QW='qwertyuiopasdfghjklzxcvbnmqwertop',SYM={' ':'space','\n':'enter','+':'plus','=':'plus','-':'minus',',':'comma','.':'period','/':'slash',';':'semicolon','`':'backquote'};
+  function parts(s){return s.match(CL)||[]}
+  function xclear(){xv='';xz=Z.length;xt.value=Z;if(kbOn)try{xt.setSelectionRange(xz,xz)}catch(e){}}
+  function anyMod(){for(var k in mods)return true;return false}
+  function combo(k){var p='';['ctrl','alt','shift','win'].forEach(function(m){if(mods[m]){p+=m+'+';mods[m].used=true;if(!mods[m].down)modOff(m)}});return p+k}
+  function modOff(m){if(mods[m]){mods[m].el.classList.remove('md');delete mods[m]}}
+  // tap: for the next key only; hold: for every key until released
+  function modDown(m,el){xsend();if(mods[m])return modOff(m);xclear();mods[m]={el:el,down:true,used:false};el.classList.add('md')}
+  function modUp(m){if(mods[m]){mods[m].down=false;if(mods[m].used)modOff(m)}}
+  // anything that may move the caret on the PC
+  function clk(s){if(kbOn){xsend();say(s);xclear()}else say(s)}
+  function xsend(){clearTimeout(xw);xw=null;if(!kbOn)return;var v=xt.value,t=v.replace(/\u200b/g,''),z=v.length-t.length,a=parts(xv),b=parts(t),i=0,bs,add;
+    while(i<a.length&&i<b.length&&a[i]==b[i])i++;bs=a.length-i;add=b.slice(i);if(!xv&&!t&&z<xz)bs=1;xz=z;
+    if(!bs&&!add.length)return;kAt=Date.now();
+    if(anyMod()){var c=(add[add.length-1]||'').toLowerCase(),only=mods.shift&&!mods.ctrl&&!mods.alt&&!mods.win,j=JA.indexOf(c),k=!add.length?'backspace':SYM[c]||(/^[a-z0-9]$/.test(c)?c:c&&j>=0?QW.charAt(j):'');
+      if(only&&add.length&&c!=' '&&c!='\n'){combo('');say('K0|'+add.join('').toUpperCase())}else if(k)say('N'+combo(k));return xclear()}
+    while(add.length>1000){say('K'+bs+'|'+add.splice(0,1000).join(''));bs=0}
+    say('K'+bs+'|'+add.join(''));xv=t;
+    if(/\n/.test(t)||t.length>400&&/\s$/.test(t)||!t&&xz<12)xclear()}
+  // iOS may report one Korean key as two changes (delete, insert): wait for both
+  function xin(){if(!xw)xw=setTimeout(xsend,8)}
+  function kb(on){if(on==kbOn)return;if(!on)xsend();for(var m in mods)modOff(m);kbOn=on;$('touch').classList[on?'add':'remove']('kb');
+    if(on){kAt=Date.now();xclear();xt.focus();setTimeout(function(){window.scrollTo(0,0)},350)}else{xt.blur();window.scrollTo(0,0)}}
+  xt.addEventListener('input',xin);xt.addEventListener('blur',function(){kb(false)}); // the keyboard's own hide key
 
   // ---- PC status ----
   function ring(id,n){return '<div class="rg"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="51" class="ro"/><circle cx="60" cy="60" r="51" class="ri" id="'+id+'r" transform="rotate(-90 60 60)" stroke-dasharray="0 321"/></svg><span>'+n+'</span><b id="'+id+'v"></b><div class="tk"><div id="'+id+'"></div></div><small id="'+id+'s"></small></div>'}
