@@ -35,24 +35,25 @@ async function session(dev,opts,ctl){
   if(closed)throw closed;
   const nonce=Date.now().toString(36),ok=p=>p.catch(e=>{if(!closed)log('page: '+e.message.slice(0,200))});
   let sent=new Set(),padSent='',mode='menu',h=null,size=null,dims=null,granted=true,curBusy=false,curNext=null,list=null,chain=Promise.resolve();
-  const T0=new Map(),lat=[];let frames=0,touches=0,photo=[];
+  const T0=new Map(),lat=[[],[]];let frames=0,touches=0,photo=[];
+  let fast=false; // settings.json "monitorFast": false = sharper but slower while something moves (Wi-Fi)
   const pushCur=()=>{if(curBusy||!curNext)return;const c=curNext;curNext=null;curBusy=true;ok(w.eval(c)).then(()=>{curBusy=false;pushCur()})};
   let kb=0;
   // one big frame in flight, or two small ones: lowest latency without a queue building up
   // Wi-Fi has a longer round trip: up to three, as long as they are light
-  const grant=()=>{if(granted||!h||T0.size>(light?2:1))return;let kb=0;for(const v of T0.values())kb+=v[1];if(light?kb>60000:[...T0.values()].some(v=>v[1]>25000))return;granted=true;h.stdin.write('G\n')};
+  const grant=()=>{if(granted||!h||T0.size>(light&&!fast?2:1))return;let kb=0;for(const v of T0.values())kb+=v[1];if(light?kb>60000:[...T0.values()].some(v=>v[1]>25000))return;granted=true;h.stdin.write('G\n')};
 
   const stopHelper=async()=>{const x=h;h=null;ctl.helper=null;size=dims=null;if(!x||x.exitCode!==null)return;const d=new Promise(r=>x.once('exit',r));x.stdin.write('Q\n');await Promise.race([d,sleep(4000)]);if(x.exitCode===null){log('화면 도구가 늦게 끝나 강제 종료합니다');x.kill()}};
   const startHelper=()=>{
-    granted=true;T0.clear();
-    const x=h=ctl.helper=spawn(HELPER,[String(size[0]*2),String(size[1]*2),...(settings().openAppsOnIpad===false?['nofollow']:[]),...(light?['light']:[])],{stdio:['pipe','pipe','ignore']});x.stdin.on('error',()=>{});x.on('error',()=>{log('화면 도구가 없습니다. build.command를 실행하세요');if(h===x){h=null;go('menu')}});
+    granted=true;T0.clear();fast=light&&settings().monitorFast!==false;
+    const x=h=ctl.helper=spawn(HELPER,[String(size[0]*2),String(size[1]*2),...(settings().openAppsOnIpad===false?['nofollow']:[]),...(light?['light']:[]),...(fast?['fast']:[])],{stdio:['pipe','pipe','ignore']});x.stdin.on('error',()=>{});x.on('error',()=>{log('화면 도구가 없습니다. build.command를 실행하세요');if(h===x){h=null;go('menu')}});
     let buf=Buffer.alloc(0),parts=[],have=0;
     x.stdout.on('data',d=>{parts.push(d);have+=d.length;if(have<5)return;if(buf.length>=4&&have<4+buf.readUInt32LE(0))return;
       buf=parts.length>1?Buffer.concat(parts):parts[0];let p=0;while(buf.length-p>=4){const n=buf.readUInt32LE(p);if(buf.length-p<4+n)break;fromHelper(x,String.fromCharCode(buf[p+4]),buf.toString('latin1',p+5,p+4+n));p+=4+n}
       buf=buf.subarray(p);parts=[buf];have=buf.length});
-    x.on('exit',c=>{if(h!==x)return;h=null;const why=c==2?'가상 모니터를 만들지 못했습니다':c==3?'Mac의 화면 기록 권한이 필요합니다':'';log('화면 도구 종료 코드 '+c+(why?' - '+why+(c==3?'. 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록에서 PadLink를 켜고 다시 시작하세요':''):''));go('menu');if(why)ok(w.eval('G('+JSON.stringify(why)+')'))})};
+    x.on('exit',c=>{if(h!==x)return;h=null;const why=c==2?'가상 모니터를 만들지 못했습니다':c==3?'Mac의 화면 기록 권한이 필요합니다':c==4?'Mac 화면을 가져오지 못했습니다. 확장 모니터를 다시 켜 보세요':'';log('화면 도구 종료 코드 '+c+(why?' - '+why+(c==3?'. 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록에서 PadLink를 켜고 다시 시작하세요':''):''));go('menu');if(why)ok(w.eval('G('+JSON.stringify(why)+')'))})};
   const fromHelper=(x,k,s)=>{if(x!==h)return;
-    if(k=='F'){T0.set(parseInt(s.slice(2)),[performance.now(),s.length]);granted=false;grant();frames++;kb+=s.length/1024;ok(w.eval(s))}
+    if(k=='F'){T0.set(parseInt(s.slice(2)),[performance.now(),s.length,/\/1$/.test(s)?1:0]);granted=false;grant();frames++;kb+=s.length/1024;ok(w.eval(s))}
     else if(k=='C'){curNext=s;pushCur()}
     else if(k=='S')ok(w.eval(s));
     else if(k=='D'){dims=s;T0.clear();ok(w.eval('I('+s+')'));log('확장 모니터 '+s.replace(',','x'));grant()}
@@ -85,7 +86,7 @@ async function session(dev,opts,ctl){
   w.on('event',e=>{const m=e.params&&e.params.message;if(!m||typeof m.text!='string'||!m.text.startsWith('~'+nonce+'.'))return;
     const s=m.text.slice(m.text.indexOf('|')+1),b=s.slice(1);
     switch(s[0]){
-      case 'F':{const v=T0.get(+b);T0.delete(+b);if(v){lat.push(performance.now()-v[0]);if(lat.length>500)lat.shift();grant()}break}
+      case 'F':{const v=T0.get(+b);T0.delete(+b);if(v){const l=lat[v[2]];l.push(performance.now()-v[0]);if(l.length>500)l.shift();grant()}break}
       case 'T':touches++;if(h)h.stdin.write('T '+b+'\n');break;
       case 'Z':chain=chain.then(async()=>{const z=b.split(',').map(Number);if(mode!='monitor'||closed||size&&z[0]==size[0]&&z[1]==size[1])return;log('아이패드 표시 영역 '+z.join('x'));await stopHelper();size=z;startHelper()});break;
       case 'O':if(MODES.includes(b))go(b);break;
@@ -114,10 +115,12 @@ async function session(dev,opts,ctl){
 
   // Reload or address-bar navigation wipes the page. Put it back, except in plain iPad mode where the user has moved on.
   let busy=false;const hb=setInterval(async()=>{if(busy||closed)return;busy=true;
+    // a picture the iPad never answered would hold up all later ones
+    const old=T0.values().next().value;if(h&&dims&&mode=='monitor'&&old&&performance.now()-old[0]>4000){log('아이패드가 그림에 답하지 않아 화면을 다시 보냅니다');T0.clear();granted=false;ok(w.eval('I('+dims+')'));h.stdin.write('R\n');grant()}
     try{if(!await w.eval('window.__off?('+(link?'':'PL.u='+JSON.stringify(wifi.info().u)+',')+'PL.beat(),1):0')){
       if(mode=='ipad'){log('일반 아이패드 모드: 연결을 놓아줍니다');w.s.destroy()}
       else{log('페이지가 새로고침되어 복구합니다');await inject();T0.clear();if(mode=='monitor'&&dims)await w.eval('I('+dims+')');await w.eval(`V('${mode}')`);padSent='';refresh();if(mode=='stat')statLoop();if(mode=='talk')talkLoop();if(mode=='menu')menuLoop();if(mode=='pad')statLoop('pad',3000);if(h){granted=false;h.stdin.write('R\n');grant()}}}}catch(e){}busy=false},700);
-  const st=opts.stats&&setInterval(()=>{if(frames||touches)log(`fps ${(frames/2).toFixed(1)} 크기 ${(kb/(frames||1)).toFixed(0)}KB 지연 ${med(lat,.5).toFixed(0)}ms (95%: ${med(lat,.95).toFixed(0)}ms) 터치 ${touches}`);frames=touches=kb=0;lat.length=0},2000);
+  const st=(opts.stats||settings().monitorStats)&&setInterval(()=>{if(frames||touches)log(`fps ${(frames/2).toFixed(1)} 크기 ${(kb/(frames||1)).toFixed(0)}KB 지연 ${lat.map((l,i)=>['움직임','선명'][i]+' '+l.length+'장 '+med(l,.5).toFixed(0)+'ms (95%: '+med(l,.95).toFixed(0)+'ms)').join(', ')} 터치 ${touches}`);frames=touches=kb=0;lat[0].length=lat[1].length=0},2000);
   await gone;clearInterval(hb);clearInterval(st);pad.onChange=pad.onFront=themes.onChange=home.onChange=null;if(mode=='touch')pad.ask('touch','C lu');pad.stop();await chain;await stopHelper();ctl.go=ctl.eval=ctl.drop=null;throw closed;
 }
 module.exports=session;

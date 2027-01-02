@@ -154,10 +154,17 @@ MODES_JS
   // ---- monitor ----
   var c=$('c'),x=c.getContext('2d'),p=$('p'),k=1,ox=0,oy=0,W=0,H=0,q=[],pool=[],hx=0,hy=0,cx=-1,cy=-1;
   function fit(){if(!W)return;var vh=innerHeight-TOP;k=Math.min(innerWidth/W,vh/H);ox=(innerWidth-W*k)/2;oy=(vh-H*k)/2;c.style.width=W*k+'px';c.style.height=H*k+'px';c.style.left=ox+'px';c.style.top=oy+'px'}
-  window.I=function(w,h){W=c.width=w;H=c.height=h;q=[];fit()};
-  function flush(){while(q.length&&!q[0].left){var f=q.shift();for(var i=0;i<f.t.length;i++){var t=f.t[i];if(t[4].width)x.drawImage(t[4],t[0],t[1],t[2],t[3]);t[4].onload=t[4].onerror=null;pool.push(t[4])}say('F'+f.s)}}
+  window.I=function(w,h){W=c.width=w;H=c.height=h;q=[];later=[];if(rest)calmed();fit()};
+  function flush(){while(q.length&&!q[0].left){var f=q.shift();for(var i=0;i<f.t.length;i++){var t=f.t[i];if(t[4].width)x.drawImage(t[4],t[0],t[1],t[2],t[3]);t[4].onload=t[4].onerror=null;pool.push(t[4])}say('F'+f.s)}if(rest&&!q.length)calmed()}
   // the n= part makes every data URL unique: iOS 9 fires no load event for a repeated one
-  window.F=function(s,t){var f={s:s,left:t.length,t:t};q.push(f);t.forEach(function(e){var g=pool.pop()||new Image();g.onload=g.onerror=function(){f.left--;flush()};var d=e[4];e[4]=g;g.src='data:image/jpeg;n='+(++n)+';base64,'+d})};
+  // keep-awake stops every load of the page, pictures too, and those would never report back: it waits until none is under way, and new ones wait for it
+  var rest=null,resting=false,later=[];
+  function whenStill(f){rest=f;if(!q.length)calmed()}
+  function calmed(){var f=rest;rest=null;resting=true;f();setTimeout(function(){resting=false;var l=later;later=[];l.forEach(function(a){window.F(a[0],a[1])})},0)}
+  window.F=function(s,t){if(rest||resting){later.push([s,t]);return}var f={s:s,left:t.length,t:t,at:Date.now()};q.push(f);t.forEach(function(e){e[5]=e[4];loadPic(f,e)})};
+  function loadPic(f,e){var g=e[4]=pool.pop()||new Image();e[6]=0;g.onload=g.onerror=function(){if(e[4]!==g||e[6])return;e[6]=1;f.left--;flush()};g.src='data:image/jpeg;n='+(++n)+';base64,'+e[5]}
+  // the cancelled page load can still take a picture with it a moment later: read those again
+  function reread(){var now=Date.now();q.forEach(function(f){if(now-f.at<250)return;f.at=now;f.t.forEach(function(e){if(!e[6]){e[4].onload=e[4].onerror=null;loadPic(f,e)}})})}
   function cur(){if(cx<0){p.style.display='none';return}p.style.display='block';p.style.webkitTransform='translate3d('+(ox+(cx-hx)*k)+'px,'+(oy+(cy-hy)*k)+'px,0)'}
   window.S=function(b,w,h,a,d){hx=a;hy=d;p.src='data:image/png;base64,'+b;p.style.width=w*k+'px';p.style.height=h*k+'px';cur()};
   window.C=function(a,b){cx=a;cy=b;cur()};
@@ -183,6 +190,6 @@ MODES_JS
   var OLD=/ OS [3-9]_/.test(navigator.userAgent);
   var aw=setInterval(function(){if(!OLD)return;if(mode&&mode!='menu'&&mode!='ipad'){window.__aw=(window.__aw||0)+1;
     // Wi-Fi: an address on the Mac that never answers. A refused or answered one can replace this page, and only USB could bring it back
-    if(Date.now()-PL.last>2000||Date.now()-kAt<60000)return;location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
+    if(Date.now()-PL.last>2000||Date.now()-kAt<60000)return;whenStill(function(){location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0);[300,600,1200].forEach(function(d){setTimeout(reread,d)})})}},15000);
   window.__off=function(){window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(lt);if(window.__lost===linkState)window.__lost=null;clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
 })();void 0

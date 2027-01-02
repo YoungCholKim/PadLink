@@ -82,6 +82,6 @@ PadLink
 | 파일 | 내용 |
 |---|---|
 | `launchpad.json` | 런치패드 버튼 |
-| `settings.json` | 테마, 새 창을 아이패드로 옮길지 여부 |
+| `settings.json` | 테마, 새 창을 아이패드로 옮길지 여부, `monitorFast`(Wi-Fi 빠른 모드, 기본 켜짐), `monitorStats`(`true`면 화면 수와 지연 시간을 로그에 기록, 다시 연결할 때 적용) |
 | `home.json`, `todo.json` | 메인 화면 설정, 할 일 |
 | `wifi.json` | Wi-Fi 포트, 허용한 네트워크, 연결 키. **공유하지 마세요** |

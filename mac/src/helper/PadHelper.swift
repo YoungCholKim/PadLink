@@ -1,7 +1,7 @@
 // PadLink helper: adds a virtual monitor, captures it (ScreenCaptureKit), emits JPEG tiles + cursor, turns touches into mouse input.
-//   PadHelper <width> <height> [nofollow] [light]      size in pixels; the monitor is a Retina one, so it looks half as large
+//   PadHelper <width> <height> [nofollow] [light] [fast]      size in pixels; the monitor is a Retina one, so it looks half as large
 // stdout: [u32 LE length][type byte][payload]   stdin: text lines (G credit, R repaint, T touches, Q quit)
-// The monitor exists only as long as this process runs. Exit code 2: no monitor, 3: screen recording is not allowed.
+// The monitor exists only as long as this process runs. Exit code 2: no monitor, 3: screen recording is not allowed, 4: no pictures from macOS.
 import AppKit
 import ImageIO
 @preconcurrency import ScreenCaptureKit
@@ -61,20 +61,29 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Send
   let W: Int, H: Int, CS = 64, cw: Int, ch: Int, light: Bool
   let q = DispatchQueue(label: "capture", qos: .userInteractive)
   let last: UnsafeMutablePointer<UInt32>
-  var dirty: [Bool], soft: [Bool], credit = 1, seq = 0, quiet = 0.0, fastDiv = 2, ready = false, stream: SCStream?, timer: DispatchSourceTimer?
-  let qFast = 0.40, qSharp: Double // light = Wi-Fi: moving parts are sent small, and sharpened when they stop
+  var dirty: [Bool], soft: [Bool], credit = 1, seq = 0, fastDiv: Int, ready = false, stream: SCStream?, timer: DispatchSourceTimer?, tries = 0
+  // light = Wi-Fi: moving parts are sent small, and sharpened when they stop. fast = smaller and rougher while moving:
+  // on an iPad 3 the time per picture follows its size in bytes (full page of text: about 100 ms, fast 70 ms)
+  let qFast: Double, qSharp = 0.88, fast: Bool
+  // per cell: when it last changed, and whether it keeps changing. A part that rests is sharpened even while another one moves
+  var moved: [Double], busy: [Bool], turn = false, big = 0.0, few = false // big: when a large part last moved
+  // the newest picture is only compared once something can be sent; rows = reported as changed since the last look
+  var held: CVPixelBuffer?, heldAt = 0.0, rows: [Bool], fresh = false, partly = false
 
-  init(_ w: Int, _ h: Int, light: Bool) {
-    W = w; H = h; cw = (w + 63) / 64; ch = (h + 63) / 64; self.light = light; qSharp = light ? 0.70 : 0.78
+  init(_ w: Int, _ h: Int, light: Bool, fast: Bool) {
+    W = w; H = h; cw = (w + 63) / 64; ch = (h + 63) / 64; self.light = light; self.fast = fast; qFast = fast ? 0.20 : 0.40; fastDiv = fast ? 3 : 2
     last = .allocate(capacity: w * h); last.initialize(repeating: 0, count: w * h)
-    dirty = Array(repeating: true, count: cw * ch); soft = Array(repeating: false, count: cw * ch)
+    dirty = Array(repeating: true, count: cw * ch); soft = Array(repeating: false, count: cw * ch); moved = Array(repeating: 0, count: cw * ch); busy = soft; rows = Array(repeating: true, count: ch)
   }
   func start() {
     emit("D", "\(W),\(H)")
     let t = DispatchSource.makeTimerSource(queue: q); t.schedule(deadline: .now() + 0.05, repeating: 0.03); t.setEventHandler { self.pump() }; t.resume(); timer = t
-    open()
+    q.async { self.open() }
   }
   func open() {
+    tries += 1; let mine = tries
+    // now and then macOS never answers the request to capture, and the iPad would stay black: ask again
+    q.asyncAfter(deadline: .now() + 4) { if !self.ready, self.tries == mine { if mine > 4 { log("capture does not start"); exit(4) }; log("capture is late, trying again"); self.open() } }
     Task {
       do {
         var found: SCDisplay?
@@ -85,10 +94,10 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Send
         c.queueDepth = 5; c.showsCursor = false; c.colorSpaceName = CGColorSpace.sRGB
         let s = SCStream(filter: SCContentFilter(display: d, excludingWindows: []), configuration: c, delegate: self)
         try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: q)
-        try await s.startCapture(); q.async { self.stream = s }
+        try await s.startCapture(); q.async { if self.tries == mine { self.stream = s } else { s.stopCapture { _ in } } }
       } catch {
         if !CGPreflightScreenCaptureAccess() { exit(3) }
-        log("capture \((error as NSError).domain) \((error as NSError).code)"); again()
+        log("capture \((error as NSError).domain) \((error as NSError).code)"); q.async { if self.tries == mine { self.again() } }
       }
     }
   }
@@ -96,29 +105,50 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Send
   func stream(_ s: SCStream, didStopWithError e: Error) { log("capture restart \((e as NSError).code)"); again() }
 
   func stream(_ s: SCStream, didOutputSampleBuffer b: CMSampleBuffer, of t: SCStreamOutputType) {
-    guard t == .screen, let px = b.imageBuffer, CVPixelBufferLockBaseAddress(px, .readOnly) == kCVReturnSuccess else { return }
+    guard t == .screen, let px = b.imageBuffer else { return }
+    report(b); held = px; heldAt = secs(); fresh = true
+    ready = true; pump()
+  }
+  /// notes the rows of cells that macOS reports as changed; all of them if it does not say
+  func report(_ b: CMSampleBuffer) {
+    guard let a = (CMSampleBufferGetSampleAttachmentsArray(b, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first, let l = a[.dirtyRects] as? [NSDictionary] else { rows = Array(repeating: true, count: ch); return }
+    partly = true
+    for v in l { if let r = CGRect(dictionaryRepresentation: v) {
+      let y0 = max(0, Int(r.minY) / CS), y1 = min(ch - 1, Int(r.maxY) / CS); if y0 <= y1 { for y in y0...y1 { rows[y] = true } } } else { rows = Array(repeating: true, count: ch) } }
+  }
+  // the reported changes are often larger than the real ones: compare, so that only real changes are sent
+  func compare(_ px: CVPixelBuffer, all: Bool) {
+    let look = (0..<ch).filter { all || rows[$0] }; rows = Array(repeating: false, count: ch)
+    guard CVPixelBufferLockBaseAddress(px, .readOnly) == kCVReturnSuccess else { return }
     defer { CVPixelBufferUnlockBaseAddress(px, .readOnly) }
     guard CVPixelBufferGetWidth(px) >= W, CVPixelBufferGetHeight(px) >= H, let base = CVPixelBufferGetBaseAddress(px) else { return }
-    // the reported changes are often larger than the real ones: compare instead, so that only real changes are sent
     let pitch = CVPixelBufferGetBytesPerRow(px), hit = UnsafeMutablePointer<Bool>.allocate(capacity: cw * ch); hit.initialize(repeating: false, count: cw * ch); defer { hit.deallocate() }
-    DispatchQueue.concurrentPerform(iterations: ch) { cy in
-      for y in cy * CS..<min(H, (cy + 1) * CS) {
-        let s = base + y * pitch, d = UnsafeMutableRawPointer(last + y * W)
-        if memcmp(s, d, W * 4) == 0 { continue }
-        for cx in 0..<cw { let o = cx * CS * 4, n = min(W - cx * CS, CS) * 4; if memcmp(s + o, d + o, n) != 0 { memcpy(d + o, s + o, n); hit[cy * cw + cx] = true } }
+    let parts = few ? min(1, look.count) : min(4, look.count) // waking threads costs more than comparing, as long as little changes
+    DispatchQueue.concurrentPerform(iterations: parts) { i in
+      for k in stride(from: i, to: look.count, by: parts) { let cy = look[k]
+        for y in cy * CS..<min(H, (cy + 1) * CS) {
+          let s = base + y * pitch, d = UnsafeMutableRawPointer(last + y * W)
+          if memcmp(s, d, W * 4) == 0 { continue }
+          for cx in 0..<cw { let o = cx * CS * 4, n = min(W - cx * CS, CS) * 4; if memcmp(s + o, d + o, n) != 0 { memcpy(d + o, s + o, n); hit[cy * cw + cx] = true } }
+        }
       }
     }
-    var any = false
-    for i in 0..<cw * ch where hit[i] { dirty[i] = true; any = true }
-    if any { quiet = secs() }
-    ready = true; pump()
+    let now = secs()
+    for i in 0..<cw * ch where hit[i] { dirty[i] = true; busy[i] = now - moved[i] < 0.25; moved[i] = now }
+    few = (0..<cw * ch).reduce(0) { $0 + (hit[$1] ? 1 : 0) } <= cw
   }
   func grant() { q.async { self.credit += 1; self.pump() } }
   func repaint() { q.async { self.dirty = Array(repeating: true, count: self.cw * self.ch); self.pump() } }
   func pump() {
     guard ready, credit > 0 else { return }
-    if dirty.contains(true) { send(dirty, allowHalf: true, maxCells: .max) }
-    else if secs() - quiet > 0.12, soft.contains(true) { send(soft, allowHalf: false, maxCells: cw * ch / 8) } // sharpen in small pieces
+    if fresh, let px = held { fresh = false; compare(px, all: false) }
+    let now = secs(), any = dirty.contains(true)
+    // pictures can be skipped while this is busy: once it is calm, look at the whole last one
+    if !any, partly, let px = held, now - heldAt > 0.1 { partly = false; compare(px, all: true); if dirty.contains(true) { return pump() } }
+    // sharpen in small pieces; while something else moves, in turn with it. A large movement goes first
+    let calm = now - big > 0.2, wait = calm ? 0.12 : 0.35, rest = soft.indices.map { soft[$0] && !dirty[$0] && now - moved[$0] > wait }
+    if rest.contains(true), !any || turn { turn = false; send(rest, allowHalf: false, maxCells: cw * ch / (!calm ? 48 : any ? 24 : fast ? 16 : 8)) }
+    else if any { turn = true; send(dirty, allowHalf: true, maxCells: .max) }
   }
   /// merge marked cells into rectangles; stops after maxCells
   func rects(_ a: [Bool], _ maxCells: Int) -> [Cells] {
@@ -134,7 +164,11 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Send
     return l
   }
   func send(_ a: [Bool], allowHalf: Bool, maxCells: Int) {
-    let n = a.reduce(0) { $0 + ($1 ? 1 : 0) }, half = allowHalf && n > (light ? 3 : cw * ch / 6), quality = half ? qFast : qSharp, dv = half ? fastDiv : 1, t0 = secs()
+    // a line of text that changes once goes out sharp at once; what keeps changing is sent small
+    let n = a.reduce(0) { $0 + ($1 ? 1 : 0) },
+      once = n <= cw && a.indices.reduce(0) { $0 + (a[$1] && busy[$1] ? 1 : 0) } <= 3,
+      half = allowHalf && n > (light ? 3 : cw * ch / 6) && !once, quality = half ? qFast : qSharp, dv = half ? fastDiv : 1, t0 = secs()
+    if half, n > cw { big = t0 }
     var cells = rects(a, maxCells)
     if cells.count > 6 {
       let x0 = cells.map(\.x).min()!, y0 = cells.map(\.y).min()!, x1 = cells.map { $0.x + $0.w }.max()!, y1 = cells.map { $0.y + $0.h }.max()!
@@ -148,9 +182,9 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Send
         out.v[i] = "[\(x),\(y),\(w),\(h),'\(jpeg(x, y, w, h, dv, quality))']"
       }
     }
-    for c in cells { for y in c.y..<c.y + c.h { for x in c.x..<c.x + c.w { dirty[y * cw + x] = false; soft[y * cw + x] = half } } }
+    for c in cells { for y in c.y..<c.y + c.h { for x in c.x..<c.x + c.w { let i = y * cw + x; dirty[i] = false; soft[i] = half; if half { moved[i] = t0 } } } } // also those only caught between moving ones: no flicker
     credit -= 1; seq += 1
-    if half { let len = o.reduce(0) { $0 + $1.utf8.count }; if fastDiv == 2, len > 70000 { fastDiv = 3 } else if fastDiv == 3, len < 24000 { fastDiv = 2 } } // keep big frames light for the 2012 CPU
+    if half { let len = o.reduce(0) { $0 + $1.utf8.count }; if fastDiv == 2, len > 70000 { fastDiv = 3 } else if !fast, fastDiv == 3, len < 24000 { fastDiv = 2 } } // keep big frames light for the 2012 CPU
     emit("F", "F(\(seq),[\(o.joined(separator: ","))])//\(Int((secs() - t0) * 1000))/\(dv)")
   }
   func jpeg(_ x0: Int, _ y0: Int, _ w0: Int, _ h0: Int, _ dv: Int, _ quality: Double) -> String {
@@ -177,6 +211,24 @@ struct UncheckedBox<T>: @unchecked Sendable { var v: T; init(_ v: T) { self.v = 
 
 // ---------- cursor ----------
 var bounds: CGRect { CGDisplayBounds(display) }
+// macOS moves the Dock to the display whose last row the pointer is pushed against. The Dock belongs on the Mac, so that row
+// is kept free, unless another display lies below and the pointer has to pass.
+func dockEdge(_ p: CGPoint, _ b: CGRect) -> CGPoint? {
+  guard b.contains(p), p.y > b.maxY - 2 else { return nil }
+  var n: UInt32 = 0; CGGetDisplaysWithPoint(CGPoint(x: p.x, y: b.maxY + 1), 0, nil, &n)
+  return n == 0 ? CGPoint(x: p.x, y: b.maxY - 3) : nil
+}
+// has to happen before macOS sees the movement: putting the pointer back afterwards is too late
+var dockTap: CFMachPort?
+func keepDock() {
+  let types: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+  dockTap = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: types.reduce(0) { $0 | 1 << CGEventMask($1.rawValue) }, callback: { _, type, e, _ in
+    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput { if let t = dockTap { CGEvent.tapEnable(tap: t, enable: true) } }
+    else if let q = dockEdge(e.location, bounds) { e.location = q; CGWarpMouseCursorPosition(q); CGAssociateMouseAndMouseCursorPosition(1) } // the last call: no pause after the jump
+    return Unmanaged.passUnretained(e) }, userInfo: nil)
+  guard let t = dockTap else { log("the Dock may move to the iPad: accessibility is not allowed"); return }
+  CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes); CFRunLoopRun()
+}
 func shape(_ c: NSCursor) -> String? {
   let s = c.image.size, w = Int(s.width * scale), h = Int(s.height * scale)
   guard w > 0, h > 0, w <= 512, h <= 512, let b = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
@@ -188,16 +240,18 @@ func shape(_ c: NSCursor) -> String? {
 func cursorLoop() {
   typealias Seed = @convention(c) () -> Int32
   let seed = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGSCurrentCursorSeed").map { unsafeBitCast($0, to: Seed.self) } // changes with every new cursor picture
-  var lastSeed: Int32 = -1, lastPos = "", lastShape = "", tick = 0, was = false
+  var lastSeed: Int32 = -1, lastPos = "", lastShape = "", tick = 0, was = false, b = bounds, still = 0
   while true {
-    usleep(6000); tick += 1
+    usleep(still > 160 ? 16000 : 6000); tick += 1; still += 1 // a pointer at rest is looked at less often
     autoreleasepool {
-      let p = pointer(), b = bounds, down = CGEventSource.buttonState(.combinedSessionState, button: .left)
+      if tick % 40 == 0 { b = bounds }
+      let p = pointer(), down = CGEventSource.buttonState(.combinedSessionState, button: .left)
       if down, !was, !touch.recent { follow.arm(b.contains(p)) }; was = down
       // the pointer is where the finger was: hide it until the mouse moves
       let vis = b.contains(p) && !touch.owns(p)
       if vis { let n = seed?() ?? Int32(tick / 25); if n != lastSeed { lastSeed = n; if let c = NSCursor.currentSystem ?? Optional(NSCursor.arrow), let s = shape(c), s != lastShape { lastShape = s; emit("S", s) } } }
       let s = vis ? "C(\(Int((p.x - b.minX) * scale)),\(Int((p.y - b.minY) * scale)))" : "C(-1,-1)"
+      if s != lastPos || down { still = 0 }
       if s != lastPos { lastPos = s; emit("C", s) }
     }
   }
@@ -257,7 +311,7 @@ final class Touch: @unchecked Sendable {
     guard let k = f.first, f.count > 1, let id = Int(f[1]) else { return }
     if k == "D" || k == "M" {
       guard f.count > 3, let x = Double(f[2]), let y = Double(f[3]) else { return }
-      let b = bounds, p = CGPoint(x: b.minX + max(0, min(b.width - 1, x * b.width)), y: b.minY + max(0, min(b.height - 1, y * b.height)))
+      let b = bounds, at = CGPoint(x: b.minX + max(0, min(b.width - 1, x * b.width)), y: b.minY + max(0, min(b.height - 1, y * b.height))), p = dockEdge(at, b) ?? at
       if k == "D" { if on.count < 10 { on[id] = p; down(p) } } else if on[id] != nil { on[id] = p; moved() }
     } else if on.removeValue(forKey: id) != nil { if k == "X" { cancel() } else { lifted() } }
   }
@@ -331,8 +385,8 @@ let touch = Touch()
   NSApplication.shared.setActivationPolicy(.prohibited)
   let busy = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "iPad monitor")
   if !AXIsProcessTrusted() { log("touch is off: accessibility is not allowed") }
-  let capture = Capture(w & ~1, h & ~1, light: args.contains("light")); capture.start()
-  Thread.detachNewThread(cursorLoop)
+  let capture = Capture(w & ~1, h & ~1, light: args.contains("light"), fast: args.contains("fast")); capture.start()
+  Thread.detachNewThread(cursorLoop); Thread.detachNewThread(keepDock)
   if !args.contains("nofollow") { Thread.detachNewThread { follow.loop() } }
   Thread.detachNewThread {
     while let l = readLine() { if l == "G" { capture.grant() } else if l == "R" { capture.repaint() } else if l == "Q" { break } else if l.hasPrefix("T ") { touch.input(String(l.dropFirst(2))) } }
