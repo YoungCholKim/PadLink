@@ -7,7 +7,7 @@
 #ms{position:absolute;left:58px;bottom:44px;font-size:14px;color:$faint}
 #cards{position:absolute;right:58px;top:44px;bottom:44px;width:330px;display:flex;flex-direction:column}
 .card svg,.card span{display:none}.card b{font-weight:inherit}.card{flex:1;display:flex;align-items:center;font-size:29px;font-weight:300;letter-spacing:-.5px;border-bottom:1px solid $ink/17}
-.card:first-child{color:$accent;font-weight:400}.card:last-child{border:0;color:$dim}
+.card:first-child{color:$accent;font-weight:400}.card:last-child{border:0}
 @media (orientation:portrait){#clock{left:40px;top:40px;font-size:250px}#date{top:312px;left:58px;font-size:24px}#cards{left:58px;top:390px;bottom:150px;width:auto}.card{font-size:33px}#m1{bottom:90px}#m2{bottom:63px}#ms{bottom:36px}}
 /* top bar */
 .bar{display:flex;align-items:center;height:66px;padding:0 30px}

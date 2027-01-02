@@ -46,7 +46,7 @@ PadLink가 켜져 있으면 `bin` 폴더의 파일이 사용 중이라 빌드가
 | 명령 | 하는 일 |
 |---|---|
 | `node src/main.js stats` | 초당 화면 수, 크기, 지연 시간을 보며 실행 (PadLink를 끈 뒤) |
-| `node src/main.js menu` | 모드 전환. `monitor`, `pad`, `touch`, `stat`, `talk`, `ipad`도 가능 |
+| `node src/main.js menu` | 모드 전환. `monitor`, `pad`, `touch`, `stat`, `talk`, `timer`, `ipad`(메뉴에는 없음. PadLink가 Safari에서 손을 뗌)도 가능 |
 | `node src/main.js status` | 연결 상태 |
 | `node src/main.js edit` | 편집기 열기 |
 | `node src/main.js quit` | 끄기 |
@@ -60,7 +60,7 @@ PadLink
 │  images\                       버튼에 넣은 그림, settings.json 은 동작 설정
 ├─ themes\                        테마 (파일 하나가 테마 하나, my- 로 시작하는 것은 직접 만든 테마)
 ├─ src
-│  ├─ main.js                     시작점: 아이패드 대기, 재연결, 명령 처리(menu, monitor, pad, touch, stat, talk, ipad, edit, status, quit)
+│  ├─ main.js                     시작점: 아이패드 대기, 재연결, 명령 처리(menu, monitor, pad, touch, stat, talk, timer, ipad, edit, status, quit)
 │  ├─ session.js                  연결 하나의 동작: 모드 전환, 화면 흐름 제어, 페이지 복구
 │  ├─ usb.js                      USB 통신: usbmuxd → lockdown → webinspector
 │  ├─ launchpad.js                버튼 설정과 실행

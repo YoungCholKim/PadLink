@@ -19,7 +19,7 @@
   function shade(h,f){var o='#';for(var i=1;i<7;i+=2){var v=parseInt(h.substr(i,2),16);v=Math.round(f>0?v+(255-v)*f:v*(1+f));o+=('0'+v.toString(16)).slice(-2)}return o}
   function paint(h){if(/^p[0-7]$/.test(h||''))h=TM.pal[+h.charAt(1)];if(!/^#[0-9a-f]{6}(\/#[0-9a-f]{6})?$/i.test(h||''))return '';var a=h.split('/'),v=function(i){return parseInt(a[0].substr(i,2),16)};
     return 'background:'+a[0]+(TM.fill=='gradient'?';background:linear-gradient(150deg,'+shade(a[0],.24)+','+shade(a[0],-.18)+')':'')+';color:'+(a[1]||(v(1)*.3+v(3)*.59+v(5)*.11>TM.at?'#1c0a03':'#ffffff'))+';'}
-  var CARDS=[['monitor','desktop','확장 모니터','터치되는 두 번째 화면'],['pad','grid','런치패드','앱과 단축키를 한 번에'],['touch','mouse','터치패드','마우스, 키보드, 숫자'],['stat','gauge','PC 상태','배터리, 성능, 음악'],['talk','present','발표 리모컨','슬라이드, 노트, 타이머'],['ipad','tablet','일반 아이패드','평소처럼 사용']];
+  var CARDS=[['monitor','desktop','확장 모니터','터치되는 두 번째 화면'],['pad','grid','런치패드','앱과 단축키를 한 번에'],['touch','mouse','터치패드','마우스, 키보드, 숫자'],['stat','gauge','PC 상태','배터리, 성능, 음악'],['talk','present','발표 리모컨','슬라이드, 노트, 타이머'],['timer','timer','타임타이머','남은 시간을 한눈에']];
   function cards(){$('cards').innerHTML=CARDS.map(function(c,i){return '<div class="card" data-o="'+c[0]+'" style="'+(TM.cards?paint(TM.cards[i]):'')+'">'+svg(c[1])+'<b>'+c[2]+'</b><span>'+c[3]+'</span></div>'}).join('')}
   B.innerHTML='<div id="bg"></div><div class="v" id="mon"><canvas id="c" style="position:absolute"></canvas><img id="p" style="position:absolute;left:0;top:0;display:none;pointer-events:none"><div id="mb"></div></div>'+
     '<div class="v" id="menu"><div id="clock"></div><div id="mi"><div id="date"></div><div id="m1"></div><div id="m2"></div></div><div class="p f o" id="tbn" data-o="theme">'+svg('palette')+'<i>테마</i></div><div id="cards"></div><div id="hm"><div id="h1" data-h="set"></div><div id="h2" data-h="mail"></div><div id="h3"></div></div><div id="ms"><span id="cns"></span><span id="msg"></span>'+(FULL?'':' · <div id="fu" data-h="full">주소창 없이 전체화면으로 쓰는 방법</div>')+'</div></div>'+
@@ -32,8 +32,27 @@
     '<div class="v s" id="thm"><div class="bar"><div class="t" style="margin-left:4px">테마</div><u></u><div class="p" data-h="set">'+svg('home')+'메인 화면 설정</div><div class="p hi" data-o="untheme">완료</div></div><div id="tg"></div></div>'+
     '<div id="dim"><div id="sheet"></div></div><div id="cnb"></div>';
   function $(i){return D.getElementById(i)}
+  // ---- time timer: beside the body, so that a running timer survives when the PC sends this page again ----
+  var tw=$('tmw');if(!tw){tw=D.createElement('div');tw.id='tmw';D.documentElement.appendChild(tw)}
+  tw.innerHTML||(tw.innerHTML='<p></p><div class="p f o" data-o="menu"></div>');tw.lastChild.innerHTML=svg('home');tw.style.top=TOP+'px';
+  function tfit(){var f=tw.querySelector('iframe');if(f){f.style.width=innerWidth+'px';f.style.height=innerHeight-TOP+'px'}}
+  // the site itself, opened by the iPad. It may not replace PadLink's page. Read again after 3 hours, when no timer can be running any more
+  var tAt=+tw.getAttribute('data-at')||0;
+  function ttOpen(){var f=tw.querySelector('iframe'),n=Date.now();if(f&&n-tAt<10800000)return tfit();if(f)tw.removeChild(f);tsay('');
+    if(navigator.onLine===false)return toff();var got=false;tnote('인터넷이 필요한 메뉴입니다');
+    f=D.createElement('iframe');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+    // old iOS stretches a scrolling frame to its content, and the page, sized by the frame, would grow without end
+    if(/ OS ([3-9]|1[0-2])_/.test(navigator.userAgent))f.setAttribute('scrolling','no');
+    tw.setAttribute('data-at',tAt=n);tw.insertBefore(f,tw.lastChild);tfit();f.onload=function(){got=true};f.src='https://timetimer.072s.com/';
+    // another site's frame does not tell whether it failed, so two small pictures are tried
+    function fail(){if(!got&&f.parentNode==tw){tw.removeChild(f);toff()}}
+    function probe(l){var i=new Image(),t=setTimeout(next,9000);function next(){clearTimeout(t);i.onload=i.onerror=null;if(l.length>1)probe(l.slice(1));else fail()}i.onload=function(){clearTimeout(t)};i.onerror=next;i.src=l[0]+'?'+n}
+    probe(['https://timetimer.072s.com/cdn-cgi/images/cf-icon-browser.png','https://www.google.com/favicon.ico'])}
+  function tsay(h){tw.firstChild.innerHTML=h}
+  function toff(){tsay('<b>인터넷이 필요한 메뉴입니다</b>아이패드를 인터넷에 연결한 뒤 다시 시도하세요<br><i data-o="timer">다시 시도</i>')}
+  var tnT2;function tnote(s){var u=tw.querySelector('u')||tw.insertBefore(D.createElement('u'),tw.lastChild);u.textContent=s;u.style.display='block';clearTimeout(tnT2);tnT2=setTimeout(function(){u.style.display='none'},2600)}
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
-  window.V=function(m){mode=m;['mon','menu','pad','edit','ipad','touch','stat','talk'].forEach(function(i){$(i).style.display=(i==(m=='monitor'?'mon':m))?'block':'none'});$('bg').style.display=m=='monitor'?'none':'block';$('mb').style.display=m=='monitor'?'block':'none';$('thm').style.display='none';$('dim').style.display='none';if(m!='pad'&&m!='edit')edit(false);if(m=='monitor')size();if(m=='pad')lay();if(m=='menu')home();kb(false);calm();clockT()};
+  window.V=function(m){mode=m;['mon','menu','pad','edit','ipad','touch','stat','talk'].forEach(function(i){$(i).style.display=(i==(m=='monitor'?'mon':m))?'block':'none'});tw.style.display=m=='timer'?'block':'none';(m=='timer'?tw:B).insertBefore($('cnb'),m=='timer'?tw.lastChild:null);if(m=='timer')ttOpen();$('bg').style.display=m=='monitor'?'none':'block';$('mb').style.display=m=='monitor'?'block':'none';$('thm').style.display='none';$('dim').style.display='none';if(m!='pad'&&m!='edit')edit(false);if(m=='monitor')size();if(m=='pad')lay();if(m=='menu')home();kb(false);calm();clockT()};
   window.G=function(s){$('msg').textContent=s?' · '+s:''};
 
   // ---- link to the PC: a line on the main screen, and a notice on every screen while it is lost ----
@@ -175,7 +194,7 @@ MODES_JS
   try{window.addEventListener('test',null,Object.defineProperty({},'passive',{get:function(){EO={passive:false}}}))}catch(e){}
   TE.forEach(function(e){D.addEventListener(e,A,EO);D.addEventListener(e,pad_,EO);D.addEventListener(e,T,EO)});
   var z;function size(){say('Z'+innerWidth+','+(innerHeight-TOP))}
-  function R(){fit();if(mode=='pad')lay();clearTimeout(z);z=setTimeout(function(){if(mode=='monitor')size()},400)}
+  function R(){fit();tfit();if(mode=='pad')lay();clearTimeout(z);z=setTimeout(function(){if(mode=='monitor')size()},400)}
   window.addEventListener('resize',R);
 
   // ---- keep the iPad awake in monitor/launchpad mode ----
@@ -183,6 +202,7 @@ MODES_JS
   var OLD=/ OS [3-9]_/.test(navigator.userAgent);
   var aw=setInterval(function(){if(!OLD)return;if(mode&&mode!='menu'&&mode!='ipad'){window.__aw=(window.__aw||0)+1;
     // Wi-Fi: an address on the PC that never answers. A refused or answered one can replace this page, and only USB could bring it back
-    if(Date.now()-PL.last>2000||Date.now()-kAt<60000)return;location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
-  window.__off=function(){window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(lt);if(window.__lost===linkState)window.__lost=null;clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
+    if(Date.now()-PL.last>2000||Date.now()-kAt<60000||Date.now()-tAt<25000)return; // stop() below would also cut off the timer page while it loads
+    location.href=PL.on?PL.ws.url.replace('ws:','http:').replace(/ws$/,'awake'):'http://127.0.0.1:9/padlink-awake';setTimeout(function(){window.stop()},0)}},15000);
+  window.__off=function(){B.appendChild($('cnb'));window.removeEventListener('message',gotLoc,false);unframe();clearInterval(aw);clearInterval(lt);if(window.__lost===linkState)window.__lost=null;clearInterval(ck);window.removeEventListener('resize',R);clearInterval(kt);calm();TE.forEach(function(e){D.removeEventListener(e,A,EO);D.removeEventListener(e,pad_,EO);D.removeEventListener(e,T,EO)})};
 })();void 0

@@ -1,7 +1,7 @@
 'use strict';
 // PadLink: waits for the iPad on USB, then runs sessions. A second start talks to the first one over a local pipe.
 //   node src/main.js [stats]                 run
-//   node src/main.js menu|monitor|pad|touch|stat|talk|ipad   switch mode of the running PadLink
+//   node src/main.js menu|monitor|pad|touch|stat|talk|timer|ipad   switch mode of the running PadLink
 //   node src/main.js edit                    open the launchpad editor in the PC browser
 //   node src/main.js status|quit
 const net=require('net'),path=require('path'),{spawnSync}=require('child_process');
