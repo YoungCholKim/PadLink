@@ -66,6 +66,25 @@ static unsafe class PadTool{
   static string Mouse(uint f,int dx,int dy,int data){MINPUT m=new MINPUT();m.dx=dx;m.dy=dy;m.data=data;m.flags=f;return Sent(SendMouse(1,new[]{m},Marshal.SizeOf(typeof(MINPUT)))==1);}
   static string Button(string b){switch(b){case "l":Mouse(2,0,0,0);return Mouse(4,0,0,0);case "r":Mouse(8,0,0,0);return Mouse(16,0,0,0);case "m":Mouse(32,0,0,0);return Mouse(64,0,0,0);case "ld":return Mouse(2,0,0,0);case "lu":return Mouse(4,0,0,0);}return "?";}
 
+  // ---- touchpad gestures ----
+  // the alt+tab list and the all-windows view are the same kind of window; keys meant for them must never reach an app
+  static bool Overlay(){IntPtr w=GetForegroundWindow();int cl;if(!IsWindowVisible(w)||DwmInt(w,14,out cl,4)==0&&cl!=0)return false;string c=Class(w);return c=="XamlExplorerHostIslandWindow"||c=="MultitaskingViewFrame"||c=="ForegroundStaging";}
+  static bool WaitOverlay(int ms){for(int t=0;t<ms;t+=20){if(Overlay())return true;Thread.Sleep(20);}return Overlay();}
+  // the list can miss a key while it is still opening: press again until it is gone
+  static string Leave(string key){string r="ok";for(int i=0;i<4&&Overlay()&&r=="ok";i++){r=Keys(key);for(int t=0;t<350&&Overlay();t+=20)Thread.Sleep(20);}return r;}
+  static int Desktops(){using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops")){var b=k==null?null:k.GetValue("VirtualDesktopIDs") as byte[];return b==null?1:b.Length/16;}}
+  static bool shown,picking;static IntPtr was; // we showed the desktop; the alt+tab list is ours; the window before it
+  static string Zoom(int n){INPUT d=new INPUT();d.type=1;d.vk=0x11;d.scan=(ushort)MapVirtualKey(0x11,0);SendInput(1,new[]{d},Marshal.SizeOf(typeof(INPUT)));try{return Mouse(0x800,0,0,n);}finally{d.flags=2;SendInput(1,new[]{d},Marshal.SizeOf(typeof(INPUT)));}}
+  static string Gesture(string s){string r;switch(s){
+    case "zoomin":return Zoom(120);case "zoomout":return Zoom(-120);
+    case "app":case "appback":was=GetForegroundWindow();r=Keys(s=="app"?"ctrl+alt+tab":"ctrl+alt+shift+tab");picking=r=="ok"&&WaitOverlay(900);if(picking)Thread.Sleep(60);return r;
+    case "appnext":case "appprev":return picking&&Overlay()?Keys(s=="appnext"?"right":"left"):"ok";
+    case "appok":case "appno":r=picking?Leave(s=="appok"?"enter":"esc"):"ok";if(picking&&s=="appno")SetForegroundWindow(was);picking=false;return r;
+    case "up":{if(Overlay())return "ok";string c=Class(GetForegroundWindow());if(shown&&(c=="WorkerW"||c=="Progman")){shown=false;return Keys("win+d");}shown=false;return Keys("win+tab");}
+    case "down":{if(Overlay())return Leave("esc");string c=Class(GetForegroundWindow());if(c=="WorkerW"||c=="Progman")return "ok";shown=true;return Keys("win+d");}
+    case "desknext":case "deskprev":if(Desktops()<2)return "one";return Keys(s=="desknext"?"ctrl+win+right":"ctrl+win+left");
+    case "start":return Keys("win");case "notify":return Keys("win+n");}return "unknown";}
+
   // ---- windows ----
   [StructLayout(LayoutKind.Sequential)] struct RECT{public int L,T,R,B;}
   [StructLayout(LayoutKind.Sequential)] struct MONINFO{public int cb;public RECT mon,work;public int fl;}
@@ -178,7 +197,7 @@ static unsafe class PadTool{
     while((l=si.ReadLine())!=null){if(l.Length<1)continue;string a=l.Length>2?l.Substring(2):"",r="ok";
       try{switch(l[0]){
         case 'M':case 'W':{string[] p=a.Split(',');int x=int.Parse(p[0]),y=int.Parse(p[1]);if(l[0]=='M')Mouse(1,x,y,0);else{if(y!=0)Mouse(0x800,0,0,y);if(x!=0)Mouse(0x1000,0,0,x);}continue;}
-        case 'C':r=Button(a);break;case 'K':r=Keys(a);break;case 'T':r=TypeText(a);break;case 'B':r=Live(a);break;case 'P':r=Place(a);break;case 'I':r=Icon(a);break;case 'S':r=Status();break;
+        case 'C':r=Button(a);break;case 'K':r=Keys(a);break;case 'T':r=TypeText(a);break;case 'B':r=Live(a);break;case 'G':r=Gesture(a);break;case 'P':r=Place(a);break;case 'I':r=Icon(a);break;case 'S':r=Status();break;
         case 'O':r=Retry(Deck);break;case 'E':r=Retry(()=>SlidePic(int.Parse(a)));break;case 'X':r=Retry(()=>Show(a));break;
         case 'A':Remember();Open("explorer.exe","\"shell:AppsFolder\\"+a+"\"");break;
         case 'U':if(a.StartsWith("https://")||a.StartsWith("http://")){Remember();Open(a,"");}else r="only http/https";break;

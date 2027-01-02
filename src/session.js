@@ -96,6 +96,9 @@ async function session(dev,opts,ctl){
       case 'N':if((KEYPAD.has(b)||COMBO.test(b))&&mode=='touch')pad.ask('touch','K '+b);break;
       // iPad keyboard: n characters to take back, then new text. Never logged
       case 'K':{const j=b.indexOf('|'),n=b.slice(0,j),t=b.slice(j+1);if(mode=='touch'&&/^\d{1,4}$/.test(n)&&t.length<=4000)pad.ask('touch','B '+n+'\t'+Buffer.from(t).toString('base64'));break}
+      // touchpad gestures
+      case 'G':if(mode=='touch'&&/^[a-z]{2,9}$/.test(b))pad.ask('touch','G '+b).then(r=>{if(r=='one')ok(w.eval("TN('데스크톱이 하나뿐입니다. 위로 밀어 새 데스크톱을 만드세요')"));else if(r!='ok')log('제스처 '+b+': '+r)});break;
+      case 'L':if(/^[01],[01]$/.test(b))themes.keep({touchLayout:b});break;
       case 'R':if((mode=='stat'||mode=='pad')&&MEDIA.has(b))pad.ask('stat','K '+b).then(()=>setTimeout(()=>kick&&kick(),300));else if(mode=='talk'&&SHOW.has(b))pad.ask('talk','X '+b).then(r=>{if(/^error/.test(r))log('발표: '+r);if(kick)kick()});break;
       case 'H':if(!b)ok(w.eval('TL('+JSON.stringify(themes.brief())+')'));else try{themes.set(b)}catch(e){log('테마: '+e.message)}break;
       case 'U':chain=chain.then(()=>pad.edit(JSON.parse(b))).catch(e=>log('꾸미기: '+e.message));break;
@@ -107,7 +110,7 @@ async function session(dev,opts,ctl){
       case 'Y':if(list&&list[+b])pad.toggle(list[+b].id).catch(e=>log('앱 편집: '+e.message));break;
     }});
   const clock=()=>{const d=new Date();return w.eval('H('+(d.getTime()-d.getTimezoneOffset()*60000)+')')};
-  const inject=async()=>{sent=new Set();homeSent='';await w.eval(page(nonce,themes.current(),!!link));await clock()};
+  const inject=async()=>{sent=new Set();homeSent='';await w.eval(page(nonce,themes.current(),!!link));const ly=settings().touchLayout;await w.eval('LY('+(/^[01],[01]$/.test(ly)?ly:'0,0')+')');await clock()};
   await w.send('Console.enable');
   const past=await w.eval("window.PL?JSON.stringify([PL.v,PL.on,PL.up,PL.stop,PL.n,Math.round((Date.now()-PL.last)/1000),PL.ws?PL.ws.readyState:-1,window.__aw||0,!!window.__off].concat(PL.h||[])):''").catch(()=>'');if(past)log('아이패드 기록: '+past);if(past)w.eval('PL.h&&(PL.h=[]),1').catch(()=>{});
   await inject();log((link?'Wi-Fi 연결됨':'아이패드 USB 연결됨')+(await w.eval('navigator.standalone?1:0')?' (전체화면 앱)':''));if(!asked)await go(opts.mode); // unless the PC asked for a mode meanwhile

@@ -38,4 +38,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke
 #xk,#xt,#xh,#xc{display:none}.kb #xk{display:flex;flex:none;height:50px;margin-bottom:10px}.kb #np,.kb #tb,.kb #th,.kb .bar .t,.kb .bar u,.kb #xo{display:none}.kb #xc{display:inline-block}
 #xt{-webkit-user-select:text;-webkit-appearance:none;flex:1;min-width:0;height:42px;margin:0 0 0 12px;padding:8px 14px;border:0;outline:0;border-radius:10px;resize:none;overflow:hidden;white-space:nowrap;font:400 19px/26px $font;color:$ink;background:$ink/11}.kb #xt{display:block}
 #xk div{flex:1;height:50px;line-height:50px;text-align:center;font-size:17px;border-radius:10px;margin-right:7px;color:$ink;background:$ink/13}#xk div:last-child{margin:0}#xk .dn{background:$ink/42}#xk .md{background:$accent;color:$onaccent}
-#touch.kb #tw{flex-direction:column;bottom:0}#touch.kb #tl{margin:0}#touch.kb #tp{border-radius:16px 16px 0 0}.kb #xh{display:block;position:absolute;left:0;right:0;top:16px;text-align:center;font-size:14px;color:$ink/45}
+#touch.kb #tw,#touch.kb.sw #tw{flex-direction:column;bottom:0}#touch.kb #tl{margin:0}#touch.kb #tp{border-radius:16px 16px 0 0}.kb #xh{display:block;position:absolute;left:0;right:0;top:16px;text-align:center;font-size:14px;color:$ink/45}
+/* touchpad: number pad on the other side, or no number pad at all */
+#touch.sw #tw{flex-direction:row-reverse}#touch.mx #np,#touch.mx #tb,#touch.mx #xs,.kb #xs,.kb #xm{display:none}#touch.mx #tl{margin:0}#touch.mx #tp{border-radius:24px}
+@media (orientation:portrait){#touch.sw #tw{flex-direction:column-reverse}}
+#tn{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);padding:14px 26px;border-radius:26px;font-size:19px;white-space:nowrap;color:$bg;background:$ink/85;pointer-events:none}

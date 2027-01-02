@@ -42,6 +42,8 @@ function get(id){
   const page=fill(t.background||'$bg');
   const css=fill(['style.css','looks/'+(t.look=='pieces'?'night':t.look)+'.css',...(t.look=='pieces'?['looks/pieces.css']:[])].map(f=>fs.readFileSync(path.join(IPAD,f),'utf8')).join('\n').replace('$page',()=>page)+(t.css||''));
   return {id,name:String(t.name||id).slice(0,40),look:t.look,light,mine:id.startsWith('my-'),order:t.order||50,page,css,c:k,pal,cards:t.cards||null,fill:o.fill,tile:o.tile,lead:o.lead,tints:o.tints,music:o.music,zero:o.zero,gap:o.gap,side:o.side,at:o.at,nums:o.nums}}
+// other settings in the same file
+const keep=o=>write(SET,{...settings(),...o});
 const warned=new Set();
 const ids=()=>fs.readdirSync(DIR).filter(f=>/^[a-z0-9-]+\.json$/.test(f)).map(f=>f.slice(0,-5));
 // a broken file is skipped and named in the log
@@ -58,4 +60,4 @@ function save(o){const colors={};for(const n of BASIC){if(!HEX.test(o.colors&&o.
   write(file(id),{name:String(o.name||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,30)||'내 테마',from,order:90,colors});return set(id)}
 function remove(id){if(!ID.test(id)||!id.startsWith('my-'))throw new Error('직접 만든 테마만 지울 수 있습니다');
   if(ids().some(x=>x!=id&&read(x).from==id))throw new Error('이 테마를 바탕으로 만든 다른 테마가 있습니다');const on=settings().theme==id;fs.unlinkSync(file(id));if(on)set(FIRST)}
-const api=module.exports={get,list,brief,current,set,save,remove,onChange:null};
+const api=module.exports={get,list,brief,current,set,keep,save,remove,onChange:null};

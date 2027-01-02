@@ -63,7 +63,7 @@
 <td width="33%"><img src="docs/images/presenter.png" alt="발표 리모컨"></td>
 </tr>
 <tr>
-<td valign="top"><b>터치패드와 키보드</b><br>여러 손가락 동작, 숫자 키패드, 그리고 아이패드 순정 키보드로 한글까지 바로 입력.</td>
+<td valign="top"><b>터치패드와 키보드</b><br>두·세·네 손가락 제스처, 숫자 키패드, 그리고 아이패드 순정 키보드로 한글까지 바로 입력.</td>
 <td valign="top"><b>PC 상태</b><br>프로세서, 메모리, 배터리, 디스크, 인터넷 속도와 음악 조작.</td>
 <td valign="top"><b>발표 리모컨</b><br>현재와 다음 슬라이드, 발표자 노트, 목표 시간 타이머.</td>
 </tr>

@@ -71,7 +71,7 @@
   function K(t){while(t&&t!=B&&!(t.dataset&&DK.some(function(k){return t.dataset[k]!==undefined})))t=t.parentNode;if(!t||t==B)return false;var d=t.dataset;
     if(D.activeElement&&D.activeElement.tagName=='INPUT')D.activeElement.blur();
     if(d.n===undefined&&d.k===undefined){t.classList.add('on');setTimeout(function(){t.classList.remove('on')},140)}
-    if(d.x)kb(d.x=='on');
+    if(d.x=='sw'||d.x=='mx')layTap(d.x);else if(d.x)kb(d.x=='on');
     else if(d.h)homeTap(d);
     else if(d.g)say('H'+d.g);
     else if(d.o=='theme'){$('thm').style.display='block';say('H')}

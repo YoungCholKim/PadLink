@@ -4,23 +4,50 @@
   // ---- touchpad ----
   var KEYS=[['esc','esc'],['numdiv','÷'],['nummul','×'],['backspace',0,'erase'],['num7','7'],['num8','8'],['num9','9'],['numsub','−'],['num4','4'],['num5','5'],['num6','6'],['numadd','+'],['num1','1'],['num2','2'],['num3','3'],['tab','tab'],['num0','0'],['numdot','.'],['comma',','],['enter',0,'check']];
   var XK=[['esc','esc'],['tab','tab'],['ctrl','ctrl'],['alt','alt'],['shift','shift'],['win','win'],['left','←'],['up','↑'],['down','↓'],['right','→'],['delete','del'],['enter','enter']];
-  $('touch').innerHTML=bar('터치패드','<textarea id="xt" rows="1" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea><div class="p" id="xo" data-x="on">'+svg('keyboard')+'키보드</div><div class="p hi" id="xc" data-x="off">완료</div>')+'<div id="tw"><div id="xk">'+XK.map(function(k){return '<div data-h="'+k[0]+'">'+k[1]+'</div>'}).join('')+'</div><div id="tl"><div id="tp"><div id="th">한 손가락 이동 · 탭 클릭 · 두 손가락 스크롤 · 두 손가락 탭 오른쪽 클릭<br>탭한 뒤 바로 다시 눌러 끌면 드래그</div><div id="xh">위 칸에 보이는 글자가 PC에 바로 입력됩니다 · 여기는 터치패드</div></div><div id="tb"><div class="mk" data-h="l">왼쪽</div><div class="mk" data-h="r">오른쪽</div></div></div>'+
+  $('touch').innerHTML=bar('터치패드','<textarea id="xt" rows="1" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea><div class="p" id="xs" data-x="sw">'+svg('swap')+'위치 바꿈</div><div class="p" id="xm" data-x="mx"></div><div class="p" id="xo" data-x="on">'+svg('keyboard')+'키보드</div><div class="p hi" id="xc" data-x="off">완료</div>')+'<div id="tw"><div id="xk">'+XK.map(function(k){return '<div data-h="'+k[0]+'">'+k[1]+'</div>'}).join('')+'</div><div id="tl"><div id="tp"><div id="th">두 손가락: 스크롤 · 벌리고 오므려 확대/축소 · 탭하면 오른쪽 클릭<br>세 손가락: 좌우 앱 전환 · 위로 모든 창 · 아래로 바탕 화면<br>네 손가락: 좌우 데스크톱 전환 · 오므리면 시작 메뉴</div><div id="tn"></div><div id="xh">위 칸에 보이는 글자가 PC에 바로 입력됩니다 · 여기는 터치패드</div></div><div id="tb"><div class="mk" data-h="l">왼쪽</div><div class="mk" data-h="r">오른쪽</div></div></div>'+
     '<div id="np">'+KEYS.map(function(k){return '<div class="nk'+(/^num\d|numdot|comma/.test(k[0])?'':' x')+'" data-h="'+k[0]+'">'+(k[2]?svg(k[2],28):k[1])+'</div>'}).join('')+'</div></div>';
   var F={},fn=0,maxF=0,t0=0,moved=0,upT=0,drag=false,rx=0,ry=0,sx=0,sy=0,held={},rep={};
+  // gestures: g is what the fingers on the pad are doing (''=not clear yet), b0 where they were when the last one landed
+  var g='',b0=null,zd=0,ax=0,vx=0,vy=0,vt=0,gl=null,tnT=null;
   function send(d){say('M'+d)}
+  function geo(){var n=0,x=0,y=0,d=0,k;for(k in F){n++;x+=F[k].x;y+=F[k].y}x/=n;y/=n;for(k in F)d+=Math.sqrt((F[k].x-x)*(F[k].x-x)+(F[k].y-y)*(F[k].y-y));return{x:x,y:y,d:d/n}}
+  window.TN=function(s){clearTimeout(tnT);$('tn').textContent=s;$('tn').style.display='block';tnT=setTimeout(function(){$('tn').style.display='none'},s.length>12?2600:800)};
+  function gest(c,s){clk('G'+c);if(s)TN(s)}
+  function wheel(dx,dy){sx-=dx*4;sy+=dy*4;var wx=Math.round(sx),wy=Math.round(sy);if(Math.abs(wx)<Math.abs(wy)*.6)wx=0;if(Math.abs(wy)<Math.abs(wx)*.6)wy=0;if(wx||wy){sx=sy=0;say('W'+wx+','+wy)}}
+  // the page keeps rolling a little after a quick scroll
+  function glide(){clearInterval(gl);gl=null;if(Date.now()-vt>60||Math.sqrt(vx*vx+vy*vy)<.3)return;if(Math.abs(vx)<Math.abs(vy)*.6)vx=0;if(Math.abs(vy)<Math.abs(vx)*.6)vy=0;
+    gl=setInterval(function(){vx*=.9;vy*=.9;if(mode!='touch'||Math.sqrt(vx*vx+vy*vy)<.04){clearInterval(gl);gl=null;return}wheel(vx*25,vy*25)},25)}
+  function multi(dx,dy){if(fn<maxF)return;var c=geo(),x=c.x-b0.x,y=c.y-b0.y,d=c.d-b0.d,t=Math.sqrt(x*x+y*y),now=Date.now();
+    if(fn==2){
+      if(!g){if(Math.abs(d)>11&&Math.abs(d)*2>t*1.3){g='zoom';zd=Math.max(c.d,10);moved=99}else if(t>=6&&t>Math.abs(d)*1.6){g='scroll';moved=99;vx=vy=0;vt=now}}
+      if(g=='scroll'){wheel(dx,dy);var e=Math.max(8,now-vt);vx=vx*.6+dx/e*.4;vy=vy*.6+dy/e*.4;vt=now}
+      else if(g=='zoom'){while(c.d>zd*1.12){zd*=1.12;gest('zoomin')}while(c.d<zd/1.12&&zd>12){zd/=1.12;gest('zoomout')}}
+      return}
+    if(!g){
+      if(fn>3&&Math.abs(d)>26&&Math.abs(d)>t*.8){g='done';if(d<0)gest('start','시작 메뉴');else gest('down','바탕 화면')}
+      else if(t>36){if(Math.abs(y)>Math.abs(x)*1.2){g='done';if(y<0)gest('up','열린 창 모두 보기');else gest('down','바탕 화면')}
+        else if(Math.abs(x)>Math.abs(y)*1.2){if(fn==3){g='app';ax=c.x;gest(x>0?'app':'appback','앱 전환')}else{g='done';gest(x<0?'desknext':'deskprev',x<0?'다음 데스크톱':'이전 데스크톱')}}}
+      if(g)moved=99}
+    else if(g=='app'){while(c.x-ax>80){ax+=80;gest('appnext')}while(ax-c.x>80){ax-=80;gest('appprev')}}}
   function pad_(ev){if(mode!='touch')return;var e=ev.type,l=ev.changedTouches,now=Date.now(),i,t;
     for(i=0;i<l.length;i++){t=l[i];var id=t.identifier,h=t.target;while(h&&h!=B&&!(h.dataset&&h.dataset.h)&&h.id!='tp')h=h.parentNode;
       if(e=='touchstart'){
         if(h&&h.dataset&&h.dataset.h){ev.preventDefault();var k=h.dataset.h;held[id]=h;h.classList.add('dn');if(k=='l')clk('Cld');else if(k=='r')clk('Cr');else if(/^(ctrl|alt|shift|win)$/.test(k))modDown(k,h);else{k=combo(k);clk('N'+k);(function(id,k){rep[id]=setTimeout(function f(){say('N'+k);rep[id]=setTimeout(f,70)},450)})(id,k)}}
-        else if(h&&h.id=='tp'){ev.preventDefault();if(!fn){t0=now;moved=0;maxF=0;rx=ry=sx=sy=0;if(now-upT<260){drag=true;clk('Cld')}}F[id]={x:t.clientX,y:t.clientY};fn++;maxF=Math.max(maxF,fn)}}
+        else if(h&&h.id=='tp'){ev.preventDefault();clearInterval(gl);gl=null;if(!fn){t0=now;moved=0;maxF=0;g='';rx=ry=sx=sy=0;if(now-upT<260){drag=true;clk('Cld')}}F[id]={x:t.clientX,y:t.clientY};fn++;maxF=Math.max(maxF,fn);
+          // more fingers right after a tap are a gesture, not a drag; fingers never land at exactly the same time
+          if(drag&&fn>1&&moved<8){drag=false;say('Clu')}if(!g||g=='scroll'&&now-t0<250)g='';b0=geo()}}
       else if(e=='touchend'||e=='touchcancel'){
         if(held[id]){ev.preventDefault();held[id].classList.remove('dn');if(held[id].dataset.h=='l')say('Clu');modUp(held[id].dataset.h);delete held[id];clearTimeout(rep[id]);delete rep[id]}
-        else if(F[id]){ev.preventDefault();delete F[id];fn--;if(!fn){upT=0;if(drag){drag=false;say('Clu');if(moved<8)upT=now}else if(moved<8&&now-t0<260&&e=='touchend'){if(maxF==1){clk('Cl');upT=now}else if(maxF==2)clk('Cr');else clk('Cm')}}}}}
+        else if(F[id]){ev.preventDefault();delete F[id];fn--;if(g=='app'){g='done';gest(e=='touchend'?'appok':'appno')}if(!fn){upT=0;if(drag){drag=false;say('Clu');if(moved<8)upT=now}else if(g=='scroll'){if(e=='touchend')glide()}else if(!g&&moved<8&&now-t0<260&&e=='touchend'){if(maxF==1){clk('Cl');upT=now}else if(maxF==2)clk('Cr');else if(maxF==3)clk('Cm');else gest('notify','알림')}}}}}
     if(e=='touchmove'){var dx=0,dy=0,c=0;for(i=0;i<l.length;i++){t=l[i];var p=F[t.identifier];if(p){ev.preventDefault();dx+=t.clientX-p.x;dy+=t.clientY-p.y;p.x=t.clientX;p.y=t.clientY;c++}}
-      if(!c)return;dx/=fn;dy/=fn;moved+=Math.abs(dx)+Math.abs(dy);if(moved<4)return;
-      if(fn==1&&maxF==1||drag){var g=1.5+Math.min(2.2,Math.sqrt(dx*dx+dy*dy)*.09);rx+=dx*g;ry+=dy*g;var ax=Math.round(rx),ay=Math.round(ry);rx-=ax;ry-=ay;if(ax||ay)send(ax+','+ay)}
-      else if(fn>1){sx-=dx*4;sy+=dy*4;var wx=Math.round(sx),wy=Math.round(sy);if(Math.abs(wx)<Math.abs(wy)*.6)wx=0;if(Math.abs(wy)<Math.abs(wx)*.6)wy=0;if(wx||wy){sx=sy=0;say('W'+wx+','+wy)}}}}
-  function calm(){for(var i in rep)clearTimeout(rep[i]);for(i in held)held[i].classList.remove('dn');rep={};held={};F={};fn=0;drag=false}
+      if(!c)return;dx/=fn;dy/=fn;moved+=Math.abs(dx)+Math.abs(dy);if(fn>1&&!drag)return multi(dx,dy);if(moved<4)return;
+      if(fn==1&&maxF==1||drag){var q=1.5+Math.min(2.2,Math.sqrt(dx*dx+dy*dy)*.09);rx+=dx*q;ry+=dy*q;var mx=Math.round(rx),my=Math.round(ry);rx-=mx;ry-=my;if(mx||my)send(mx+','+my)}}}
+  function calm(){for(var i in rep)clearTimeout(rep[i]);for(i in held)held[i].classList.remove('dn');if(g=='app')say('Gappno');clearInterval(gl);gl=null;rep={};held={};F={};fn=0;g='';drag=false}
+  // where the number pad sits; the PC remembers it
+  var ly={sw:0,mx:0};
+  window.LY=function(s,m){ly={sw:s,mx:m};var c=$('touch').classList;c[s?'add':'remove']('sw');c[m?'add':'remove']('mx');$('xm').innerHTML=svg(m?'shrink':'expand')+(m?'숫자판':'크게')};
+  LY(0,0);
+  function layTap(k){ly[k]=ly[k]?0:1;LY(ly.sw,ly.mx);say('L'+ly.sw+','+ly.mx)}
 
   // ---- the iPad's own keyboard ----
   // The field keeps what was typed since the caret last moved on the PC. Each change is sent as "take back n, add text";
